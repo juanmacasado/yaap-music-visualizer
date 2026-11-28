@@ -22,6 +22,7 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
+import io.github.juanmacasado.musicvisualizer.R;
 import io.github.juanmacasado.musicvisualizer.core.Options;
 import io.github.juanmacasado.musicvisualizer.core.TargetPolicy;
 import java.util.HashMap;
@@ -64,29 +65,20 @@ public final class SettingsActivity extends Activity {
         setContentView(scroll);
         scroll.requestApplyInsets();
 
-        TextView title = text("YAAP Music Visualizer", 27, PRIMARY);
+        TextView title = text(getString(R.string.app_name), 27, PRIMARY);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setAccessibilityHeading(true);
         layout.addView(title);
-        add(
-                layout,
-                text("Album artwork and audio visualizer on the lock screen", 14, SECONDARY),
-                6);
+        add(layout, text(getString(R.string.settings_subtitle), 14, SECONDARY), 6);
         if (!TargetPolicy.isSupportedFamily(Build.VERSION.SDK_INT, Build.FINGERPRINT)) {
-            add(
-                    layout,
-                    text("Preview only. This module requires YAAP on OnePlus 12.", 14, ACCENT),
-                    10);
+            add(layout, text(getString(R.string.unsupported_device), 14, ACCENT), 10);
         }
 
         Options options = new Options(prefs.getAll());
-        LinearLayout artwork = section(layout, "Album artwork", 24);
-        toggle(artwork, "Full-screen album artwork", Options.ART, options.art);
-        add(
-                artwork,
-                text("Hidden when the lock screen hides notifications or media.", 13, SECONDARY),
-                2);
-        add(artwork, text("Preview", 13, SECONDARY), 6);
+        LinearLayout artwork = section(layout, getString(R.string.section_artwork), 24);
+        toggle(artwork, getString(R.string.artwork_toggle), Options.ART, options.art);
+        add(artwork, text(getString(R.string.artwork_privacy_note), 13, SECONDARY), 2);
+        add(artwork, text(getString(R.string.preview), 13, SECONDARY), 6);
         ArtworkPreview preview = new ArtworkPreview(this, options.blur, options.dim);
         preview.setBackground(outline(12, false));
         preview.setClipToOutline(true);
@@ -94,35 +86,87 @@ public final class SettingsActivity extends Activity {
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(120));
         previewSize.topMargin = dp(8);
         artwork.addView(preview, previewSize);
-        slider(artwork, "Blur", Options.BLUR, options.blur, " %", preview::setBlur);
-        slider(artwork, "Dimming", Options.DIM, options.dim, " %", preview::setDim);
+        slider(
+                artwork,
+                getString(R.string.blur),
+                Options.BLUR,
+                options.blur,
+                R.string.value_percent,
+                preview::setBlur);
+        slider(
+                artwork,
+                getString(R.string.dimming),
+                Options.DIM,
+                options.dim,
+                R.string.value_percent,
+                preview::setDim);
 
-        LinearLayout pulse = section(layout, "Pulse", 18);
-        toggle(pulse, "Audio visualizer", Options.PULSE, options.pulse);
-        toggle(pulse, "Match album colors", Options.ALBUM_COLORS, options.albumColors);
+        LinearLayout pulse = section(layout, getString(R.string.section_pulse), 18);
+        toggle(pulse, getString(R.string.pulse_toggle), Options.PULSE, options.pulse);
+        toggle(pulse, getString(R.string.album_colors), Options.ALBUM_COLORS, options.albumColors);
         toggle(
                 pulse,
-                "Prefer player audio session (experimental)",
+                getString(R.string.prefer_player_session),
                 Options.PREFER_PLAYER_SESSION,
                 options.preferPlayerSession);
-        slider(pulse, "Bars", Options.BARS, options.bars, "", null);
-        slider(pulse, "Maximum height", Options.HEIGHT_DP, options.heightDp, " dp", null);
-        slider(pulse, "Bottom offset", Options.BOTTOM_DP, options.bottomDp, " dp", null);
-        slider(pulse, "Bar spacing", Options.GAP_PERCENT, options.gapPercent, " %", null);
-        slider(pulse, "Corner radius", Options.RADIUS_DP, options.radiusDp, " dp", null);
-        slider(pulse, "Updates per second", Options.FPS, options.fps, "", null);
         slider(
                 pulse,
-                "Visual gain",
+                getString(R.string.bars),
+                Options.BARS,
+                options.bars,
+                R.string.value_plain,
+                null);
+        slider(
+                pulse,
+                getString(R.string.maximum_height),
+                Options.HEIGHT_DP,
+                options.heightDp,
+                R.string.value_dp,
+                null);
+        slider(
+                pulse,
+                getString(R.string.bottom_offset),
+                Options.BOTTOM_DP,
+                options.bottomDp,
+                R.string.value_dp,
+                null);
+        slider(
+                pulse,
+                getString(R.string.bar_spacing),
+                Options.GAP_PERCENT,
+                options.gapPercent,
+                R.string.value_percent,
+                null);
+        slider(
+                pulse,
+                getString(R.string.corner_radius),
+                Options.RADIUS_DP,
+                options.radiusDp,
+                R.string.value_dp,
+                null);
+        slider(
+                pulse,
+                getString(R.string.updates_per_second),
+                Options.FPS,
+                options.fps,
+                R.string.value_plain,
+                null);
+        slider(
+                pulse,
+                getString(R.string.visual_gain),
                 Options.GAIN_PERCENT,
                 Math.round(options.gain * 100),
-                " %",
+                R.string.value_percent,
                 null);
         addManualColor(pulse, options.color);
 
-        LinearLayout playback = section(layout, "Playback", 18);
-        toggle(playback, "Show only for Poweramp", Options.POWERAMP_ONLY, options.powerampOnly);
-        Button stop = button("Disable both effects");
+        LinearLayout playback = section(layout, getString(R.string.section_playback), 18);
+        toggle(
+                playback,
+                getString(R.string.poweramp_only),
+                Options.POWERAMP_ONLY,
+                options.powerampOnly);
+        Button stop = button(getString(R.string.disable_effects));
         add(playback, stop, 12);
         stop.setOnClickListener(view -> {
             flushSliders();
@@ -133,15 +177,8 @@ public final class SettingsActivity extends Activity {
             notifySettingsChanged();
             recreate();
         });
-        add(
-                layout,
-                text(
-                        "Effects appear when music is playing and the lock screen is awake. Enable"
-                                + " the module for SystemUI in Vector.",
-                        13,
-                        SECONDARY),
-                18);
-        add(layout, text(versionName() + " · OnePlus 12", 12, SECONDARY), 10);
+        add(layout, text(getString(R.string.footer_hint), 13, SECONDARY), 18);
+        add(layout, text(getString(R.string.version_line, versionName()), 12, SECONDARY), 10);
     }
 
     private LinearLayout section(LinearLayout parent, String heading, int top) {
@@ -171,19 +208,20 @@ public final class SettingsActivity extends Activity {
         });
     }
 
+    /** {@code format} is a string resource with one {@code %d} for the value. */
     private void slider(
             LinearLayout parent,
             String title,
             Options.Range setting,
             int initial,
-            String suffix,
+            int format,
             IntConsumer onPreviewChange) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         TextView label = text(title, 15, PRIMARY);
         row.addView(
                 label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView readout = text(value(initial, suffix), 15, ACCENT);
+        TextView readout = text(getString(format, initial), 15, ACCENT);
         readout.setTypeface(Typeface.MONOSPACE);
         row.addView(readout);
         add(parent, row, 14);
@@ -204,7 +242,7 @@ public final class SettingsActivity extends Activity {
                 new SeekBar.OnSeekBarChangeListener() {
                     @Override
                     public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                        readout.setText(value(progress, suffix));
+                        readout.setText(getString(format, progress));
                         if (onPreviewChange != null) onPreviewChange.accept(progress);
                         if (!fromUser) return;
                         pendingSliders.put(setting.key(), progress);
@@ -224,7 +262,7 @@ public final class SettingsActivity extends Activity {
     }
 
     private void addManualColor(LinearLayout parent, int currentColor) {
-        TextView colorLabel = text("Custom color (#RRGGBB)", 15, PRIMARY);
+        TextView colorLabel = text(getString(R.string.custom_color), 15, PRIMARY);
         add(parent, colorLabel, 12);
         EditText color = new EditText(this);
         color.setId(View.generateViewId());
@@ -233,7 +271,7 @@ public final class SettingsActivity extends Activity {
         color.setText(String.format(Locale.ROOT, "#%06X", currentColor & 0xffffff));
         colorLabel.setLabelFor(color.getId());
         parent.addView(color);
-        Button apply = button("Save color");
+        Button apply = button(getString(R.string.save_color));
         add(parent, apply, 6);
         apply.setOnClickListener(view -> {
             try {
@@ -241,7 +279,7 @@ public final class SettingsActivity extends Activity {
                 prefs.edit().putInt(Options.COLOR.key(), selectedColor | 0xff000000).apply();
                 notifySettingsChanged();
             } catch (IllegalArgumentException e) {
-                color.setError("Use #RRGGBB");
+                color.setError(getString(R.string.color_error));
             }
         });
     }
@@ -268,13 +306,8 @@ public final class SettingsActivity extends Activity {
         try {
             return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-            return "Unknown version";
+            return getString(R.string.unknown_version);
         }
-    }
-
-    /** Formats a slider value with the user's locale, for example with its own digits. */
-    private static String value(int number, String suffix) {
-        return String.format(Locale.getDefault(), "%d%s", number, suffix);
     }
 
     private void notifySettingsChanged() {

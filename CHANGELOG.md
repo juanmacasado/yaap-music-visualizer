@@ -9,11 +9,15 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 - The package ID is now `io.github.juanmacasado.musicvisualizer`. Disable and uninstall `dev.yaap.musicenhancer` (0.3.0-alpha.2 and earlier) before installing.
 - New launcher icon.
 - Settings are excluded from cloud backup and device transfer.
+- Settings texts are string resources, ready for translation.
+- README rewritten with requirements, troubleshooting and an unofficial-project notice.
 
 ### Development
 
 - Gradle with wrapper for development and Android Studio. Unit tests (JUnit), Android lint and a format check (google-java-format, AOSP style) run in CI.
 - Each setting is declared once with its key, default and range.
+- Everything used from SystemUI is declared in one contract, verified at startup and exported for the static OTA check.
+- The lock screen safety decision is plain Java with unit tests.
 - Issue and pull request templates, and Dependabot for actions and Gradle plugins.
 
 ## 0.3.0-alpha.2 – 2026-11-28

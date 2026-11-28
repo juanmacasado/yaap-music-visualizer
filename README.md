@@ -1,31 +1,52 @@
 # YAAP Music Visualizer
 
-Full-screen lock screen album artwork and a real FFT visualizer for **YAAP on OnePlus 12 (`waffle`)**. This is an independent Xposed module. It requires a rooted device and a framework that supports the legacy Xposed API. Vector 2.2 with NeoZygisk 2.4 was used during development.
+[![Verify](https://github.com/juanmacasado/yaap-music-visualizer/actions/workflows/verify.yml/badge.svg)](https://github.com/juanmacasado/yaap-music-visualizer/actions/workflows/verify.yml)
+[![Release](https://img.shields.io/github/v/release/juanmacasado/yaap-music-visualizer?include_prereleases&sort=semver)](https://github.com/juanmacasado/yaap-music-visualizer/releases)
+[![License: GPL-3.0-only](https://img.shields.io/badge/license-GPL--3.0--only-blue)](LICENSE)
 
-- Album artwork with live previews for blur and dimming in the English AMOLED settings screen.
-- Independent Pulse effect with adjustable spectrum bars and optional album colors. It samples Android audio output, without capturing microphone audio.
-- Both effects are off on a fresh installation. The module renders only on the awake lock screen during local playback, and keeps the fingerprint region clear. It follows Android's lock screen privacy settings: if the lock screen hides notifications or media, both effects stay off. Hiding sensitive notification content does not hide the artwork.
+Full-screen album artwork and a real FFT audio visualizer on the lock screen of **YAAP on the OnePlus 12 (`waffle`)**, as an Xposed module for SystemUI.
 
-## Compatibility
+> **Unofficial project.** YAAP Music Visualizer is independent and is not affiliated with, or endorsed by, the YAAP team. Please report problems here, not to YAAP.
+
+## Features
+
+- **Album artwork** fills the lock screen while music plays, with adjustable blur and dimming previewed live in the settings.
+- **Pulse** draws spectrum bars from the audio Android is playing, with album or custom colors. It reads the output FFT through Android's `Visualizer` and never records the microphone.
+- **Safe by default.** Both effects start off. They only render on the awake lock screen during local playback, hide for PIN entry, fingerprint, quick settings, AOD and unlocking, and keep the fingerprint sensor area clear. If a SystemUI update changes anything the module relies on, it installs no hooks at all.
+- **Private.** The app requests no permissions and makes no network connections. Settings stay on the device, excluded from backups. The effects follow Android's lock screen privacy settings: if the lock screen hides notifications or media, both effects stay off.
+
+## Requirements
+
+- OnePlus 12 (`waffle`) running YAAP based on Android 15, 16 or 17.
+- Root with Zygisk, and an Xposed framework that supports the legacy Xposed API. Development used Vector 2.2 with NeoZygisk 2.4.
+
+Other ROMs and devices are not supported. The module recognizes YAAP `waffle` builds without depending on an OTA date, but each OTA's SystemUI still has to match. See [compatibility and OTA checks](docs/COMPATIBILITY.md).
 
 | YAAP on OnePlus 12 | Status |
 | --- | --- |
-| Android 17 (API 37) | One development build verified on hardware for artwork, pause and resume. The public alpha passed the static check against that build. |
-| Android 15 and 16 (API 35–36) | Compatibility paths based on YAAP source. Hardware validation is still needed. |
-| Later Android versions | The runtime checks the available SystemUI interfaces and disables itself if a required interface is incompatible. Hardware validation is still needed. |
+| Android 17 (API 37) | Verified on hardware with 0.3.0-alpha.2: artwork and Pulse during playback, pause and resume. |
+| Android 15 and 16 (API 35–36) | Supported from YAAP source; not yet verified on hardware. |
+| Later versions | Checked at startup; the module disables itself if SystemUI changed. |
 
-Other ROMs and devices are outside the support scope. The module checks for the YAAP `waffle` build family and recognizes builds without relying on an OTA date or build number. Compatibility with a new OTA still depends on its SystemUI implementation. See [Compatibility and OTA checks](docs/COMPATIBILITY.md) and [Recovery](docs/RECOVERY.md).
+## Installation
 
-## Getting started
+1. Download `YAAP-Music-Visualizer-<version>.apk` from [Releases](https://github.com/juanmacasado/yaap-music-visualizer/releases). `SHA256SUMS` next to it has the checksum.
+2. Install it and enable the module for **System UI** (`com.android.systemui`) in your Xposed manager. Reload SystemUI or reboot.
+3. With both effects still off, check that PIN and fingerprint unlock work. Then enable **Full-screen album artwork** and play some music; enable **Audio visualizer** separately.
 
-1. Download the signed `YAAP-Music-Visualizer-<version>.apk` from [GitHub Releases](../../releases). Each release includes the APK's SHA-256 checksum.
-2. Open the APK on the phone. Set the module's scope to **SystemUI** (`com.android.systemui`) in Vector or your compatible framework. Follow the framework's instructions to reload SystemUI.
-3. With both effects off, check that PIN and fingerprint unlock work. Enable **Full-screen album artwork** first and test with local playback. Test **Audio visualizer** separately.
+**Upgrading from 0.3.0-alpha.2 or earlier:** those releases used the package ID `dev.yaap.musicenhancer`. Android treats the new ID `io.github.juanmacasado.musicvisualizer` as a different app, so disable the old module in your Xposed manager, uninstall it, then install the new release and set your options again.
 
-The Android application ID is `io.github.juanmacasado.musicvisualizer`. Releases up to 0.3.0-alpha.2 used `dev.yaap.musicenhancer`. Android treats that as a different app, so disable it in Vector and uninstall it before installing a newer release. Updates within the same ID need the same signing certificate, so independently signed builds require reinstalling and reconfiguring the module.
+## Troubleshooting
 
-Album artwork depends on what the player publishes to Android. Pulse requires a route that exposes FFT through Android's `Visualizer`. Direct, offload, USB and Bluetooth routes can behave differently. [Test coverage](docs/COMPATIBILITY.md#runtime-checklist) explains what has been verified.
+- **Artwork does not appear:** artwork depends on what the music app publishes to Android. Check that the lock screen shows notifications and media at all.
+- **Pulse shows no bars:** some audio routes (offload, USB DACs, some Bluetooth codecs) do not expose an FFT. Silence produces no bars on purpose.
+- **Something misbehaves:** open the app and tap **Disable both effects**, or disable the module in your Xposed manager. [Recovery](docs/RECOVERY.md) also covers doing it over ADB.
+- **Reporting a bug:** include the short output of `adb logcat -s YAAPMusicVisualizer` in a [bug report](https://github.com/juanmacasado/yaap-music-visualizer/issues/new/choose). The log never contains song titles.
 
-[Build instructions](docs/BUILDING.md) · [Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+## Development
 
-Licensed under [GPL-3.0-only](LICENSE). See [NOTICE](NOTICE) for attribution and upstream references.
+Open the project in Android Studio or run `bash scripts/check-local.sh`. Start with [Building](docs/BUILDING.md), [Architecture](docs/ARCHITECTURE.md) and [Contributing](CONTRIBUTING.md). Changes are listed in the [changelog](CHANGELOG.md), and security issues go through [private reporting](SECURITY.md).
+
+## License
+
+[GPL-3.0-only](LICENSE). See [NOTICE](NOTICE) for attribution. YAAP, Android, Vector and Poweramp are separate projects and trademarks of their owners.
