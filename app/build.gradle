@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 plugins { id 'com.android.application' }
+
+// scripts/build-sdk.sh reads the literal values below; keep each on its own line.
 android {
     namespace 'dev.yaap.musicenhancer'
     compileSdk 36
@@ -13,11 +15,25 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildTypes { release { minifyEnabled false } }
+    lint {
+        abortOnError true
+        warningsAsErrors true
+        checkDependencies false
+        // The Xposed module ships without AndroidX on purpose.
+        disable 'GradleDependency', 'AndroidGradlePluginVersion', 'NewerVersionAvailable', 'OldTargetApi'
+    }
 }
+
+tasks.withType(JavaCompile).configureEach { options.compilerArgs += ['-Xlint:all', '-Werror'] }
+
+def xposedApi = providers.gradleProperty('xposedApiJar').map { files(it) }
 dependencies {
-    if (providers.gradleProperty('xposedApiJar').isPresent()) {
-        compileOnly files(providers.gradleProperty('xposedApiJar').get())
+    if (xposedApi.isPresent()) {
+        compileOnly xposedApi.get()
+        testImplementation xposedApi.get()
     } else {
         compileOnly 'de.robv.android.xposed:api:82'
+        testImplementation 'de.robv.android.xposed:api:82'
     }
+    testImplementation 'junit:junit:4.13.2'
 }
