@@ -22,6 +22,7 @@ import android.widget.FrameLayout;
 import io.github.juanmacasado.musicvisualizer.audio.PulseCapture;
 import io.github.juanmacasado.musicvisualizer.config.ConfigClient;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
+import io.github.juanmacasado.musicvisualizer.core.LockscreenGate;
 import io.github.juanmacasado.musicvisualizer.core.LockscreenPrivacy;
 import io.github.juanmacasado.musicvisualizer.core.Options;
 import io.github.juanmacasado.musicvisualizer.core.VisibilityPolicy;
@@ -265,44 +266,23 @@ public final class VisualizerRuntime {
 
     // A null reason denotes success. Render logs the first blocker without recording media data.
     private String surfaceBlock() throws ReflectiveOperationException {
-        if (!mayPrepare()) return "options or user disabled";
-        if (!privacy.mayShowMedia()) return "lock screen privacy settings hide media";
-        if (screenOff) return "screen off broadcast";
-        if (forcedFinger) return "finger down";
-        if (!root.isAttachedToWindow() || !root.isShown()) return "window hidden or detached";
-        if (windowState == null) return "missing window state";
-        if (scrimController == null) return "missing scrim controller";
-        if (udfpsController == null) return "missing UDFPS controller";
-        if (Reflect.bool(windowState, SWITCHING_USERS)) userSwitched = true;
-        if (userSwitched) return "user switched";
-        String windowBlock = windowStateBlock(windowState, windowGuards);
-        if (windowBlock != null) return windowBlock;
-        if (bouncer != null && bouncer.getVisibility() == View.VISIBLE)
-            return "bouncer view visible";
-        Object state = Reflect.get(scrimController, SCRIM_STATE_FIELD);
-        if (!"KEYGUARD".equals(String.valueOf(state))) return "scrim state=" + state;
-        if (!Reflect.bool(scrimController, SCRIM_SCREEN_ON)) return "scrim reports screen off";
-        if (Reflect.bool(scrimController, SCRIM_BOUNCER_TO_GONE)) return "bouncer transition";
-        if (Reflect.bool(scrimController, SCRIM_OCCLUDE_ANIMATION)) return "occlusion transition";
-        if (Reflect.bool(scrimController, SCRIM_TO_FULL_SHADE)) return "shade transition";
-        float bouncerHidden = Reflect.decimal(scrimController, SCRIM_BOUNCER_HIDDEN);
-        if (!(bouncerHidden >= 1f)) return "bouncer hidden fraction=" + bouncerHidden;
-        float alpha = Reflect.decimal(scrimController, SCRIM_FRONT_ALPHA);
-        if (!(alpha <= .001f)) return "front scrim alpha=" + alpha;
-        if (Reflect.bool(udfpsController, FINGER_DOWN_FIELD)) return "UDFPS reports finger down";
-        return null;
-    }
-
-    static String windowStateBlock(Object state, String[] windowGuards)
-            throws ReflectiveOperationException {
-        if (!Reflect.bool(state, KEYGUARD_SHOWING)) return "window state: keyguard not showing";
-        int status = Reflect.integer(state, STATUS_BAR_STATE);
-        // YAAP's lock screen itself expands the shade window. Use its dedicated QS flag
-        // and require KEYGUARD (1), which excludes ordinary shade and locked shade (2).
-        if (status != 1) return "window state: statusBarState=" + status;
-        for (String name : windowGuards)
-            if (Reflect.bool(state, name)) return "window state: " + name;
-        return null;
+        SystemUiSignals.Tracked tracked =
+                new SystemUiSignals.Tracked(
+                        mayPrepare(),
+                        privacy.mayShowMedia(),
+                        screenOff,
+                        forcedFinger,
+                        userSwitched);
+        return LockscreenGate.blockReason(
+                new SystemUiSignals(
+                        tracked,
+                        root,
+                        bouncer,
+                        windowState,
+                        windowGuards,
+                        scrimController,
+                        udfpsController,
+                        () -> userSwitched = true));
     }
 
     private void reportRender(String reason) {

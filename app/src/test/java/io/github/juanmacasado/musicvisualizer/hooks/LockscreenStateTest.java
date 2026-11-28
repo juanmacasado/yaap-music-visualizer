@@ -49,7 +49,7 @@ public final class LockscreenStateTest {
 
     private static String block(Object state, Class<?> type, int sdk)
             throws ReflectiveOperationException {
-        return VisualizerRuntime.windowStateBlock(state, ContractVerifier.windowGuards(type, sdk));
+        return SystemUiSignals.windowStateBlock(state, ContractVerifier.windowGuards(type, sdk));
     }
 
     @Test
