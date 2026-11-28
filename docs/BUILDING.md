@@ -34,20 +34,28 @@ CI checks the SDK build and JVM tests. Android lint requires the optional Gradle
 
 ## Release APKs
 
-Build an aligned, non-debuggable APK by running `YME_BUILD_TYPE=release bash scripts/build-sdk.sh "$PWD/build/sdk-release"`. For an older tag without release mode, use the current SDK build script in an extracted copy of that tag. Sign the unsigned APK locally with the project release key and its signing lineage. Keep the key and its password outside Git and CI.
+Releases are signed locally. The release key, its password and the signing lineage stay outside Git and CI. CI checks the signed APK against the tagged source before anything becomes public.
+
+1. Add reviewed English notes in `docs/releases/<tag>.md`, pass **Verify** on `main` and push an annotated alpha or beta tag for that commit.
+2. Get the unsigned APK for the tag commit. Each **Verify** run on `main` keeps it for 30 days as the `YAAP-Music-Visualizer-unsigned-<commit>` artifact. You can also build it with `YME_BUILD_TYPE=release bash scripts/build-sdk.sh "$PWD/build/sdk-release"`.
+3. Sign it and attach it to a draft prerelease. Then start **Publish signed APK** on `main` with the tag and the signed APK's SHA-256.
 
 ```bash
 tag=v0.3.0-alpha.1
+commit=$(git rev-parse "$tag^{commit}")
+gh run download -n "YAAP-Music-Visualizer-unsigned-$commit" -D build/ci-release
 apk="build/YAAP-Music-Visualizer-${tag#v}.apk"
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
   --ks "$RELEASE_KEYSTORE" --ks-key-alias yaap-music-visualizer \
   --ks-pass "file:$RELEASE_PASSWORD_FILE" --lineage "$RELEASE_LINEAGE" \
   --rotation-min-sdk-version 28 --v1-signing-enabled false --v2-signing-enabled false \
   --v3-signing-enabled true --v4-signing-enabled false \
-  --out "$apk" build/sdk-release/YAAP-Music-Visualizer-unsigned.apk
+  --out "$apk" build/ci-release/YAAP-Music-Visualizer-unsigned.apk
 bash scripts/check-release-apk.sh "$apk" "$tag"
+gh release create "$tag" "$apk" --draft --prerelease --verify-tag --title "YAAP Music Visualizer ${tag#v}"
+gh workflow run release.yml --ref main -f tag="$tag" -f sha256="$(sha256sum "$apk" | cut -d ' ' -f 1)"
 ```
 
 APK signature scheme v3 supports the complete device support range, which starts at Android 15.
 
-Add reviewed English notes in `docs/releases/<tag>.md`, pass **Verify** on `main` and push an annotated alpha or beta tag for the source commit. Stage the base64-encoded signed APK as two temporary `release-assets` environment secrets named `APK_PART_1` and `APK_PART_2`, in that order. Keep each part at or below 48 KiB, with no line breaks. Run **Publish signed APK** on `main` with the tag and APK SHA-256. After it succeeds, remove the temporary secrets. The workflow verifies the APK and publishes it with `SHA256SUMS`.
+The workflow rebuilds the unsigned APK from the tag with the current build script and requires the signed APK to contain exactly the same files (`scripts/compare-apk-content.py`). It also checks the signing certificate, version and alignment, then adds `SHA256SUMS` and publishes the prerelease. If a check fails, the release stays a draft. The draft must contain only the APK. There is no size limit and no APK passes through repository secrets.

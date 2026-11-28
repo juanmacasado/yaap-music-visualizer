@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.yaap.musicenhancer.media;
 
+import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -17,7 +20,12 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
-/** Bounded decode off main; generations reject obsolete track results. Never recycles player-owned bitmaps. */
+/**
+ * Bounded decode off main; generations reject obsolete track results. Never recycles player-owned bitmaps.
+ *
+ * <p>SystemUI can open content URIs that the player cannot. A URI is followed only when the player
+ * itself may read it, so a player cannot use SystemUI to put another app's images on the lock screen.
+ */
 public final class ArtworkLoader {
     public interface Listener {void onArtwork(Bitmap bitmap,int color);}
     private static final int LIMIT=8*1024*1024, EDGE=1024;
@@ -33,7 +41,7 @@ public final class ArtworkLoader {
         this.context=context;this.main=main;this.listener=listener;worker.allowCoreThreadTimeOut(true);
     }
     public void clear() {generation++;worker.getQueue().clear();}
-    public void load(MediaMetadata metadata, Icon notificationArt) {
+    public void load(MediaMetadata metadata, Icon notificationArt, String player) {
         if(closed)return;
         long token=++generation;worker.getQueue().clear();
         if(metadata==null) {listener.onArtwork(null,0xff80cbc4);return;}
@@ -41,17 +49,18 @@ public final class ArtworkLoader {
             if(token!=generation)return;
             Bitmap bitmap=null;int color=0xff80cbc4;
             try {
+                int playerUid=uidOf(player);
                 for(String key:new String[]{MediaMetadata.METADATA_KEY_ALBUM_ART,MediaMetadata.METADATA_KEY_ART,MediaMetadata.METADATA_KEY_DISPLAY_ICON}) try {
                     Bitmap source=metadata.getBitmap(key);
                     if(source!=null && !source.isRecycled()) {bitmap=ownedCopy(source);break;}
                 } catch (RuntimeException ignored) {}
                 if(bitmap==null) for(String key:new String[]{MediaMetadata.METADATA_KEY_ALBUM_ART_URI,MediaMetadata.METADATA_KEY_ART_URI,MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI}) try {
                     String value=metadata.getString(key);if(value==null)continue;
-                    Uri uri=Uri.parse(value);if(!"content".equals(uri.getScheme()))continue;
+                    Uri uri=Uri.parse(value);if(!playerCanRead(uri,playerUid))continue;
                     bitmap=decode(uri);if(bitmap!=null)break;
                 } catch (Exception ignored) {}
                 if (bitmap == null && notificationArt != null) {
-                    bitmap = decodeIcon(notificationArt);
+                    bitmap = decodeIcon(notificationArt, playerUid);
                     if (bitmap != null) Log.i("YAAPMusicVisualizer", "Artwork source: SystemUI media notification");
                 }
                 if(bitmap!=null)color=albumColor(bitmap);
@@ -60,16 +69,34 @@ public final class ArtworkLoader {
             main.post(()->{if(!closed && token==generation)listener.onArtwork(ready,tint);});
         });
     }
-    private Bitmap decodeIcon(Icon icon) throws Exception {
+    private Bitmap decodeIcon(Icon icon, int playerUid) throws Exception {
         int type = icon.getType();
         if (type == Icon.TYPE_BITMAP && icon.loadDrawable(context) instanceof BitmapDrawable drawable) {
             return ownedCopy(drawable.getBitmap());
         }
         if (type == Icon.TYPE_URI || type == Icon.TYPE_URI_ADAPTIVE_BITMAP) {
             Uri uri = icon.getUri();
-            if (uri != null && "content".equals(uri.getScheme())) return decode(uri);
+            if (uri != null && playerCanRead(uri, playerUid)) return decode(uri);
         }
         return null;
+    }
+    private int uidOf(String player) {
+        if (player == null || player.isEmpty()) return -1;
+        try {
+            return context.getPackageManager().getPackageUid(player, 0);
+        } catch (PackageManager.NameNotFoundException | RuntimeException e) {
+            return -1;
+        }
+    }
+    private boolean playerCanRead(Uri uri, int playerUid) {
+        if (playerUid < 0 || !ContentResolver.SCHEME_CONTENT.equals(uri.getScheme())) return false;
+        try {
+            // Covers both URI grants and the provider's own permissions. Any failure counts as denied.
+            return context.checkContentUriPermissionFull(uri, -1, playerUid,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION) == PackageManager.PERMISSION_GRANTED;
+        } catch (RuntimeException | LinkageError e) {
+            return false;
+        }
     }
     private Bitmap ownedCopy(Bitmap source) {
         double scale=Math.min(1.0,EDGE/(double)Math.max(source.getWidth(),source.getHeight()));

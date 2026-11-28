@@ -3,9 +3,11 @@ package dev.yaap.musicenhancer.config;
 
 import android.content.Context;
 import android.database.ContentObserver;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.util.Log;
+import dev.yaap.musicenhancer.core.LockscreenPrivacy;
 import dev.yaap.musicenhancer.core.Options;
 import java.util.HashMap;
 import java.util.Map;
@@ -13,7 +15,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class ConfigClient {
-    public interface Listener {void onOptions(Options options, boolean primaryUser);}
+    public interface Listener {void onOptions(Options options, boolean primaryUser, LockscreenPrivacy privacy);}
     private final Context context;
     private final Handler main;
     private final Listener listener;
@@ -30,6 +32,9 @@ public final class ConfigClient {
             try {
                 context.getContentResolver().registerContentObserver(ConfigProvider.URI, false, observer);
                 registered = true;
+                for (Uri setting : PrivacySettings.URIS) {
+                    context.getContentResolver().registerContentObserver(setting, false, observer);
+                }
             } catch (RuntimeException e) {
                 Log.w("YAAPMusicVisualizer", "Config observer unavailable");
             }
@@ -48,7 +53,8 @@ public final class ConfigClient {
             } catch(RuntimeException e) {Log.w("YAAPMusicVisualizer","Config unavailable; functions disabled");}
             Options snapshot=new Options(map);
             boolean primary = currentUserIsPrimary();
-            main.post(()->{if(!closed && generation==token)listener.onOptions(snapshot, primary);});
+            LockscreenPrivacy privacy = PrivacySettings.read(context);
+            main.post(()->{if(!closed && generation==token)listener.onOptions(snapshot, primary, privacy);});
         });
     }
     private static boolean currentUserIsPrimary() {

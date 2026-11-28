@@ -22,23 +22,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - name: Select Java and Android SDK
-        shell: bash
-        run: |
-          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
-          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
-          if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/36.0.0/aapt2" ]]; then
-            sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-36' 'build-tools;36.0.0'
-          fi
-      - name: Fetch the pinned compile-only interface
-        shell: bash
-        run: |
-          mkdir -p build/deps
-          curl --fail --silent --show-error --location --proto '=https' --retry 2 \
-            https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar \
-            --output build/deps/api-82.jar
-          sha256sum -c scripts/xposed-api-82.sha256
-          echo "XPOSED_API_JAR=$PWD/build/deps/api-82.jar" >> "$GITHUB_ENV"
+      - uses: ./.github/actions/setup-build
       - name: Test and reproduce the debug APK
         shell: bash
         run: |
@@ -51,3 +35,11 @@ jobs:
           bash scripts/build-sdk.sh "$RUNNER_TEMP/build-b"
           cmp "$RUNNER_TEMP/build-a/YAAP-Music-Visualizer.apk" "$RUNNER_TEMP/build-b/YAAP-Music-Visualizer.apk"
           YME_BUILD_TYPE=release bash scripts/build-sdk.sh "$RUNNER_TEMP/build-release"
+      - name: Keep the unsigned release APK for signing
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: YAAP-Music-Visualizer-unsigned-${{ github.sha }}
+          path: ${{ runner.temp }}/build-release/YAAP-Music-Visualizer-unsigned.apk
+          if-no-files-found: error
+          retention-days: 30

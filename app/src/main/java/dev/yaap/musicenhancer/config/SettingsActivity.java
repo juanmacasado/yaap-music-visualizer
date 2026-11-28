@@ -70,6 +70,7 @@ public final class SettingsActivity extends Activity {
         Options options = new Options(prefs.getAll());
         LinearLayout artwork = section(layout, "Album artwork", 24);
         toggle(artwork, "Full-screen album artwork", "art", options.art);
+        add(artwork, text("Shown only when the lock screen shows sensitive notification content.", 13, SECONDARY), 2);
         add(artwork, text("Preview", 13, SECONDARY), 6);
         ArtworkPreview preview = new ArtworkPreview(this, options.blur, options.dim);
         preview.setBackground(outline(12, false));

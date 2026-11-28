@@ -16,8 +16,9 @@ public final class PulseView extends View {
     private long lastData,lastDraw;
     private int tint=0xff80cbc4;
     public PulseView(Context context) {super(context);setClickable(false);setFocusable(false);setWillNotDraw(false);}
-    public void configure(Options value,int albumColor) {
-        options=value;tint=value.albumColors?albumColor:value.color;
+    /** The caller picks the tint, since album colors depend on lock screen privacy. */
+    public void configure(Options value,int color) {
+        options=value;tint=color;
         if(target.length!=value.bars) {target=new float[value.bars];levels=new float[value.bars];}
         invalidate();
     }

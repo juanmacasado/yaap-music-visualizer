@@ -51,6 +51,54 @@ public final class CoreTests {
         zeros(FftBands.compute(tone,1000,32,1),"sample rate too low");
         boolean rejected=false;try {FftBands.compute(tone,44100000,0,1);}catch(IllegalArgumentException e){rejected=true;}
         check(rejected,"reject invalid bands");
-        System.out.println("PASS: "+assertions+" assertions (policy, config, real FFT input format)");
+        fftEdges();
+        retryGate();
+        lockscreenPrivacy();
+        System.out.println("PASS: "+assertions+" assertions (policy, config, privacy, retries, real FFT input format)");
+    }
+
+    static void fftEdges() {
+        // Visualizer captures are at most 1024 bytes here; every band must read bins of its own.
+        for(int count=8;count<=96;count++)for(int rate:new int[]{44100000,48000000,96000000,192000000}) {
+            int[] edges=FftBands.edges(1024,rate,count);
+            check(edges!=null && edges.length==count+1,"edges for every band");
+            check(edges[0]>=1 && edges[count]<=512,"edges skip DC and Nyquist");
+            for(int i=0;i<count;i++)check(edges[i]<edges[i+1],"band "+i+" of "+count+" at "+rate+" has its own bins");
+        }
+        // A single bin lights exactly one band, including the lowest ones.
+        for(int bin=1;bin<40;bin++) {
+            byte[] tone=new byte[1024];tone[2*bin]=100;
+            int lit=0;for(float v:FftBands.compute(tone,48000000,96,1))if(v>0)lit++;
+            check(lit<=1,"bin "+bin+" maps to one band");
+        }
+        // Short frames still produce bounded output, even when bands must share the top bin.
+        int[] tight=FftBands.edges(64,48000000,96);
+        check(tight!=null,"short frame mapped");
+        for(int i=0;i<96;i++)check(tight[i]<=tight[i+1] && tight[i+1]<=32,"short frame edges stay ordered");
+        byte[] random=new byte[64];new Random(7).nextBytes(random);
+        for(float v:FftBands.compute(random,tight,1))check(Float.isFinite(v) && v>=0 && v<=1,"short frame bounds");
+        zeros(FftBands.compute(new byte[32],FftBands.edges(1024,48000000,32),1),"frame shorter than edges");
+    }
+
+    static void retryGate() {
+        RetryGate gate=new RetryGate(30000);
+        check(gate.allows(0),"first attempt allowed right after boot");
+        gate.fail(1000);
+        check(!gate.allows(1000) && !gate.allows(30999),"retry waits after a failure");
+        check(gate.allows(31000),"retry allowed after the delay");
+        gate.fail(40000);
+        check(!gate.allows(41000),"a new failure restarts the delay");
+    }
+
+    static void lockscreenPrivacy() {
+        LockscreenPrivacy open=new LockscreenPrivacy(true,true,true,false,false);
+        check(open.mayShowMedia() && open.mayShowArtwork(),"default settings allow both");
+        check(!LockscreenPrivacy.HIDDEN.mayShowMedia() && !LockscreenPrivacy.HIDDEN.mayShowArtwork(),"unreadable settings fail closed");
+        check(!new LockscreenPrivacy(false,true,true,false,false).mayShowMedia(),"no lock screen notifications");
+        check(!new LockscreenPrivacy(true,true,false,false,false).mayShowMedia(),"media hidden on lock screen");
+        check(!new LockscreenPrivacy(true,true,true,true,false).mayShowMedia(),"admin hides notifications");
+        LockscreenPrivacy redacted=new LockscreenPrivacy(true,false,true,false,false);
+        check(redacted.mayShowMedia() && !redacted.mayShowArtwork(),"sensitive content hidden keeps Pulse but not artwork");
+        check(!new LockscreenPrivacy(true,true,true,false,true).mayShowArtwork(),"admin redacts notifications");
     }
 }
