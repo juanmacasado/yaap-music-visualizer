@@ -26,7 +26,7 @@ Use SDK 35 for Android 15 and 36 for Android 16. The checker reads class definit
 | Artwork only | Artwork shows while playing, leaves the original background on pause and returns on resume. |
 | Track change and no artwork | Show the current track's cover when available. Leave the original background for a track without a readable cover. |
 | PIN, fingerprint press, AOD, quick settings and unlock | Effects are hidden during these states. The fingerprint region is clear when the layer is allowed. |
-| Lock screen privacy settings | Hiding notifications or lock screen media hides both effects. Hiding sensitive content hides the artwork and album colors, and Pulse uses the custom color. |
+| Lock screen privacy settings | Hiding notifications or lock screen media hides both effects. With sensitive content hidden, artwork and album colors still show. |
 | Resolution change and rotation | Render only with valid, aligned sensor geometry. |
 | Pulse only | Bars respond to locally played audio. Silence or unavailable FFT produces no fabricated bars. |
 | Bluetooth, USB, Hi-Res or offload | Verify each route separately. The module does not switch audio routing. |

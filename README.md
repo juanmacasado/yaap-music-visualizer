@@ -4,7 +4,7 @@ Full-screen lock screen album artwork and a real FFT visualizer for **YAAP on On
 
 - Album artwork with live previews for blur and dimming in the English AMOLED settings screen.
 - Independent Pulse effect with adjustable spectrum bars and optional album colors. It samples Android audio output, without capturing microphone audio.
-- Both effects are off on a fresh installation. The module renders only on the awake lock screen during local playback, and keeps the fingerprint region clear. It follows Android's lock screen privacy settings: artwork needs sensitive notification content to be shown on the lock screen.
+- Both effects are off on a fresh installation. The module renders only on the awake lock screen during local playback, and keeps the fingerprint region clear. It follows Android's lock screen privacy settings: if the lock screen hides notifications or media, both effects stay off. Hiding sensitive notification content does not hide the artwork.
 
 ## Compatibility
 
