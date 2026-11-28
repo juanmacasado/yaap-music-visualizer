@@ -81,7 +81,7 @@ public final class SettingsActivity extends Activity {
 
         Options options = new Options(prefs.getAll());
         LinearLayout artwork = section(layout, "Album artwork", 24);
-        toggle(artwork, "Full-screen album artwork", "art", options.art);
+        toggle(artwork, "Full-screen album artwork", Options.ART, options.art);
         add(
                 artwork,
                 text("Hidden when the lock screen hides notifications or media.", 13, SECONDARY),
@@ -94,41 +94,42 @@ public final class SettingsActivity extends Activity {
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(120));
         previewSize.topMargin = dp(8);
         artwork.addView(preview, previewSize);
-        slider(artwork, "Blur", "blur", options.blur, 0, 100, " %", preview::setBlur);
-        slider(artwork, "Dimming", "dim", options.dim, 0, 100, " %", preview::setDim);
+        slider(artwork, "Blur", Options.BLUR, options.blur, " %", preview::setBlur);
+        slider(artwork, "Dimming", Options.DIM, options.dim, " %", preview::setDim);
 
         LinearLayout pulse = section(layout, "Pulse", 18);
-        toggle(pulse, "Audio visualizer", "pulse", options.pulse);
-        toggle(pulse, "Match album colors", "albumColors", options.albumColors);
+        toggle(pulse, "Audio visualizer", Options.PULSE, options.pulse);
+        toggle(pulse, "Match album colors", Options.ALBUM_COLORS, options.albumColors);
         toggle(
                 pulse,
                 "Prefer player audio session (experimental)",
-                "preferPlayerSession",
+                Options.PREFER_PLAYER_SESSION,
                 options.preferPlayerSession);
-        slider(pulse, "Bars", "bars", options.bars, 8, 96, "", null);
-        slider(pulse, "Maximum height", "heightDp", options.heightDp, 24, 320, " dp", null);
-        slider(pulse, "Bottom offset", "bottomDp", options.bottomDp, 0, 320, " dp", null);
-        slider(pulse, "Bar spacing", "gapPercent", options.gapPercent, 0, 85, " %", null);
-        slider(pulse, "Corner radius", "radiusDp", options.radiusDp, 0, 24, " dp", null);
-        slider(pulse, "Updates per second", "fps", options.fps, 10, 30, "", null);
+        slider(pulse, "Bars", Options.BARS, options.bars, "", null);
+        slider(pulse, "Maximum height", Options.HEIGHT_DP, options.heightDp, " dp", null);
+        slider(pulse, "Bottom offset", Options.BOTTOM_DP, options.bottomDp, " dp", null);
+        slider(pulse, "Bar spacing", Options.GAP_PERCENT, options.gapPercent, " %", null);
+        slider(pulse, "Corner radius", Options.RADIUS_DP, options.radiusDp, " dp", null);
+        slider(pulse, "Updates per second", Options.FPS, options.fps, "", null);
         slider(
                 pulse,
                 "Visual gain",
-                "gainPercent",
+                Options.GAIN_PERCENT,
                 Math.round(options.gain * 100),
-                25,
-                400,
                 " %",
                 null);
         addManualColor(pulse, options.color);
 
         LinearLayout playback = section(layout, "Playback", 18);
-        toggle(playback, "Show only for Poweramp", "powerampOnly", options.powerampOnly);
+        toggle(playback, "Show only for Poweramp", Options.POWERAMP_ONLY, options.powerampOnly);
         Button stop = button("Disable both effects");
         add(playback, stop, 12);
         stop.setOnClickListener(view -> {
             flushSliders();
-            prefs.edit().putBoolean("art", false).putBoolean("pulse", false).apply();
+            prefs.edit()
+                    .putBoolean(Options.ART.key(), false)
+                    .putBoolean(Options.PULSE.key(), false)
+                    .apply();
             notifySettingsChanged();
             recreate();
         });
@@ -155,7 +156,7 @@ public final class SettingsActivity extends Activity {
         return card;
     }
 
-    private void toggle(LinearLayout parent, String title, String key, boolean value) {
+    private void toggle(LinearLayout parent, String title, Options.Flag setting, boolean value) {
         Switch toggle = new Switch(this);
         toggle.setText(title);
         toggle.setTextSize(15);
@@ -165,7 +166,7 @@ public final class SettingsActivity extends Activity {
         toggle.setChecked(value);
         add(parent, toggle, 3);
         toggle.setOnCheckedChangeListener((view, checked) -> {
-            prefs.edit().putBoolean(key, checked).apply();
+            prefs.edit().putBoolean(setting.key(), checked).apply();
             notifySettingsChanged();
         });
     }
@@ -173,10 +174,8 @@ public final class SettingsActivity extends Activity {
     private void slider(
             LinearLayout parent,
             String title,
-            String key,
+            Options.Range setting,
             int initial,
-            int min,
-            int max,
             String suffix,
             IntConsumer onPreviewChange) {
         LinearLayout row = new LinearLayout(this);
@@ -192,8 +191,8 @@ public final class SettingsActivity extends Activity {
         SeekBar bar = new SeekBar(this);
         bar.setId(View.generateViewId());
         bar.setContentDescription(title);
-        bar.setMin(min);
-        bar.setMax(max);
+        bar.setMin(setting.min());
+        bar.setMax(setting.max());
         bar.setKeyProgressIncrement(1);
         bar.setProgress(initial);
         bar.setMinimumHeight(dp(48));
@@ -208,7 +207,7 @@ public final class SettingsActivity extends Activity {
                         readout.setText(value(progress, suffix));
                         if (onPreviewChange != null) onPreviewChange.accept(progress);
                         if (!fromUser) return;
-                        pendingSliders.put(key, progress);
+                        pendingSliders.put(setting.key(), progress);
                         main.removeCallbacks(saveSliders);
                         // This also saves changes made by keyboard or accessibility services.
                         main.postDelayed(saveSliders, 180);
@@ -239,7 +238,7 @@ public final class SettingsActivity extends Activity {
         apply.setOnClickListener(view -> {
             try {
                 int selectedColor = Color.parseColor(color.getText().toString());
-                prefs.edit().putInt("color", selectedColor | 0xff000000).apply();
+                prefs.edit().putInt(Options.COLOR.key(), selectedColor | 0xff000000).apply();
                 notifySettingsChanged();
             } catch (IllegalArgumentException e) {
                 color.setError("Use #RRGGBB");

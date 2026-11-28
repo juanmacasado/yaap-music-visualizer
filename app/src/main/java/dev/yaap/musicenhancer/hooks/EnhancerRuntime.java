@@ -13,16 +13,17 @@ import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import dev.yaap.musicenhancer.audio.PulseCapture;
 import dev.yaap.musicenhancer.config.ConfigClient;
+import dev.yaap.musicenhancer.core.Constants;
 import dev.yaap.musicenhancer.core.LockscreenPrivacy;
 import dev.yaap.musicenhancer.core.Options;
 import dev.yaap.musicenhancer.core.VisibilityPolicy;
+import dev.yaap.musicenhancer.log.ModuleLog;
 import dev.yaap.musicenhancer.media.ArtworkLoader;
 import dev.yaap.musicenhancer.media.MediaTracker;
 import dev.yaap.musicenhancer.media.NotificationArtwork;
@@ -31,6 +32,7 @@ import java.util.Collections;
 
 /** Owned resources belong to one attached WindowRootView. All view mutations run on main. */
 public final class EnhancerRuntime {
+    private static final String POWERAMP_PACKAGE = "com.maxmpz.audioplayer";
     private static final String USER_SWITCHED = "android.intent.action.USER_SWITCHED";
     public static final String[] BLOCKERS = {
         "keyguardOccluded",
@@ -73,7 +75,7 @@ public final class EnhancerRuntime {
     private MediaMetadata selectedMetadata, metadata, requestedArt;
     private Icon requestedNotificationArt;
     private Bitmap bitmap;
-    private int albumColor = 0xff80cbc4;
+    private int albumColor = Options.DEFAULT_COLOR;
     private boolean playing, closed, receiverRegistered, primaryUser, forcedFinger;
     private boolean userSwitched,
             screenOff,
@@ -171,8 +173,7 @@ public final class EnhancerRuntime {
                                     privacy = lockscreen;
                                     if (changed) {
                                         firstSnapshot = false;
-                                        Log.i(
-                                                "YAAPMusicVisualizer",
+                                        ModuleLog.i(
                                                 "Config applied; art="
                                                         + value.art
                                                         + " pulse="
@@ -197,7 +198,7 @@ public final class EnhancerRuntime {
         try {
             action.run();
         } catch (Throwable error) {
-            Log.e("YAAPMusicVisualizer", "Async callback failed", error);
+            ModuleLog.e("Async callback failed", error);
             failure.run();
         }
     }
@@ -265,7 +266,7 @@ public final class EnhancerRuntime {
                     && surfaceBlock() != null) hideNow();
             queueRender();
         } catch (Throwable error) {
-            Log.e("YAAPMusicVisualizer", "Failed to check the lockscreen state", error);
+            ModuleLog.e("Failed to check the lockscreen state", error);
             failure.run();
         }
     }
@@ -327,13 +328,13 @@ public final class EnhancerRuntime {
     private void reportRender(String reason) {
         if (reason.equals(lastRenderReason)) return;
         lastRenderReason = reason;
-        Log.i("YAAPMusicVisualizer", "Render: " + reason);
+        ModuleLog.i("Render: " + reason);
     }
 
     // SystemUI view IDs are not known at compile time, so they are looked up by name.
     @SuppressLint("DiscouragedApi")
     private int id(String name) {
-        return context.getResources().getIdentifier(name, "id", "com.android.systemui");
+        return context.getResources().getIdentifier(name, "id", Constants.SYSTEMUI_PACKAGE);
     }
 
     private boolean mount() {
@@ -394,7 +395,7 @@ public final class EnhancerRuntime {
                 media.bind(selectedController, selectedMetadata);
             }
             boolean allowedPlayer =
-                    playing && (!options.powerampOnly || "com.maxmpz.audioplayer".equals(player));
+                    playing && (!options.powerampOnly || POWERAMP_PACKAGE.equals(player));
             if (!allowedPlayer) {
                 reportRender(
                         selectedController == null
@@ -485,7 +486,7 @@ public final class EnhancerRuntime {
                 capture.start(options, player);
             } else closeCapture();
         } catch (Throwable e) {
-            Log.e("YAAPMusicVisualizer", "Safety check failed; disabled for this process", e);
+            ModuleLog.e("Safety check failed; disabled for this process", e);
             failure.run();
         }
     }
@@ -511,7 +512,7 @@ public final class EnhancerRuntime {
         requestedArt = null;
         requestedNotificationArt = null;
         bitmap = null;
-        albumColor = 0xff80cbc4;
+        albumColor = Options.DEFAULT_COLOR;
         artworkPending = false;
         if (overlay != null) {
             overlay.art.clear();

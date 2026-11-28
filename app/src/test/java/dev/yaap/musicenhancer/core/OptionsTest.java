@@ -5,7 +5,11 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import org.junit.Test;
 
 public final class OptionsTest {
@@ -52,5 +56,22 @@ public final class OptionsTest {
         assertFalse(malformed.pulse);
         assertEquals(32, malformed.bars);
         assertEquals(45, malformed.dim);
+    }
+
+    @Test
+    public void everySettingHasAUniqueKeyAndADefaultInRange() throws IllegalAccessException {
+        Set<String> keys = new HashSet<>();
+        for (Field field : Options.class.getFields()) {
+            if (!Modifier.isStatic(field.getModifiers())) continue;
+            Object value = field.get(null);
+            if (value instanceof Options.Range range) {
+                assertTrue(range.key(), range.min() <= range.defaultValue());
+                assertTrue(range.key(), range.defaultValue() <= range.max());
+                assertTrue("duplicate key " + range.key(), keys.add(range.key()));
+            } else if (value instanceof Options.Flag flag) {
+                assertTrue("duplicate key " + flag.key(), keys.add(flag.key()));
+            }
+        }
+        assertEquals(15, keys.size());
     }
 }

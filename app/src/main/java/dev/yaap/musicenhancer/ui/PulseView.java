@@ -14,7 +14,7 @@ public final class PulseView extends View {
     private Options options;
     private float[] target = new float[32], levels = new float[32];
     private long lastData, lastDraw;
-    private int tint = 0xff80cbc4;
+    private int tint = Options.DEFAULT_COLOR;
 
     public PulseView(Context context) {
         super(context);

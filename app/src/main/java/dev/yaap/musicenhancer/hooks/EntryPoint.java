@@ -7,14 +7,15 @@ import android.media.session.MediaController;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedBridge;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
+import dev.yaap.musicenhancer.core.Constants;
 import dev.yaap.musicenhancer.core.TargetPolicy;
+import dev.yaap.musicenhancer.log.ModuleLog;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -22,7 +23,7 @@ import java.util.List;
 
 /** Legacy API is intentional: compatible with the installed Vector 2.2 legacy bridge. */
 public final class EntryPoint implements IXposedHookLoadPackage {
-    private static final String PREFIX = "com.android.systemui.";
+    private static final String PREFIX = Constants.SYSTEMUI_PACKAGE + ".";
     // Vector constructs this entry point during Zygote specialization, before a main Looper exists.
     private Handler main;
     private final List<XC_MethodHook.Unhook> hooks = new ArrayList<>();
@@ -36,11 +37,11 @@ public final class EntryPoint implements IXposedHookLoadPackage {
     @Override
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam p) {
         if (installed
-                || !"com.android.systemui".equals(p.packageName)
+                || !Constants.SYSTEMUI_PACKAGE.equals(p.packageName)
                 || !p.packageName.equals(p.processName)) return;
         installed = true;
         if (!TargetPolicy.isSupportedFamily(Build.VERSION.SDK_INT, Build.FINGERPRINT)) {
-            Log.i("YAAPMusicVisualizer", "Unsupported ROM or device; no hooks installed");
+            ModuleLog.i("Unsupported ROM or device; no hooks installed");
             return;
         }
         try {
@@ -212,9 +213,7 @@ public final class EntryPoint implements IXposedHookLoadPackage {
                                 }
                             },
                             false);
-            Log.i(
-                    "YAAPMusicVisualizer",
-                    "Hooks registered; features default OFF; runtime unvalidated");
+            ModuleLog.i("Hooks registered; features default OFF; runtime unvalidated");
         } catch (Throwable e) {
             disable(e);
             unhookAll();
@@ -247,7 +246,7 @@ public final class EntryPoint implements IXposedHookLoadPackage {
                         windowGuards,
                         () -> disable(new IllegalStateException("Runtime guard failed")));
         runtime = next;
-        Log.i("YAAPMusicVisualizer", "SystemUI root attached; waiting for configuration");
+        ModuleLog.i("SystemUI root attached; waiting for configuration");
         root.addOnAttachStateChangeListener(
                 new View.OnAttachStateChangeListener() {
                     @Override
@@ -286,7 +285,7 @@ public final class EntryPoint implements IXposedHookLoadPackage {
     private void disable(Throwable e) {
         if (disabled) return;
         disabled = true;
-        Log.e("YAAPMusicVisualizer", "Disabled for this SystemUI process", e);
+        ModuleLog.e("Disabled for this SystemUI process", e);
         EnhancerRuntime failed = runtime;
         runtime = null;
         if (failed != null)
@@ -300,7 +299,7 @@ public final class EntryPoint implements IXposedHookLoadPackage {
             try {
                 if (failed != null) failed.close();
             } catch (Throwable closeError) {
-                Log.e("YAAPMusicVisualizer", "Cleanup failed", closeError);
+                ModuleLog.e("Cleanup failed", closeError);
             } finally {
                 unhookAll();
             }
