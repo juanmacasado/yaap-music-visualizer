@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.juanmacasado.musicvisualizer.hooks;
 
+import static io.github.juanmacasado.musicvisualizer.hooks.SystemUiContract.*;
+
 import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -34,26 +36,6 @@ import java.util.Collections;
 public final class VisualizerRuntime {
     private static final String POWERAMP_PACKAGE = "com.maxmpz.audioplayer";
     private static final String USER_SWITCHED = "android.intent.action.USER_SWITCHED";
-    public static final String[] BLOCKERS = {
-        "keyguardOccluded",
-        "keyguardGoingAway",
-        "keyguardFadingAway",
-        "bouncerShowing",
-        "dozing",
-        "qsExpanded",
-        "keyguardNeedsInput",
-        "remoteInputActive",
-        "isSwitchingUsers",
-        "communalVisible",
-        "glanceableHubShowing",
-        "isOnOrGoingToDream",
-        "dreaming",
-        "isAnimatingGoneToAod",
-        "isAnimatingSurfaceBehind",
-        "launchingActivityFromNotification",
-        "launchingActivityFromWidget",
-        "lightRevealScrimOpaque"
-    };
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable render = this::render;
     private final ViewGroup root;
@@ -235,8 +217,8 @@ public final class VisualizerRuntime {
         if (mediaManager == null) return;
         // YAAP can update these fields on its executor after dispatchUpdateMediaMetaData.
         // Read them directly once the lockscreen is eligible instead of using an old snapshot.
-        MediaController current = (MediaController) Reflect.get(mediaManager, "mMediaController");
-        MediaMetadata metadata = (MediaMetadata) Reflect.get(mediaManager, "mMediaMetadata");
+        MediaController current = (MediaController) Reflect.get(mediaManager, MEDIA_CONTROLLER);
+        MediaMetadata metadata = (MediaMetadata) Reflect.get(mediaManager, MEDIA_METADATA);
         if (selectedController == current && selectedMetadata == metadata) return;
         hideNow();
         selectedController = current;
@@ -291,32 +273,30 @@ public final class VisualizerRuntime {
         if (windowState == null) return "missing window state";
         if (scrimController == null) return "missing scrim controller";
         if (udfpsController == null) return "missing UDFPS controller";
-        if (Reflect.bool(windowState, "isSwitchingUsers")) userSwitched = true;
+        if (Reflect.bool(windowState, SWITCHING_USERS)) userSwitched = true;
         if (userSwitched) return "user switched";
         String windowBlock = windowStateBlock(windowState, windowGuards);
         if (windowBlock != null) return windowBlock;
         if (bouncer != null && bouncer.getVisibility() == View.VISIBLE)
             return "bouncer view visible";
-        Object state = Reflect.get(scrimController, "mState");
+        Object state = Reflect.get(scrimController, SCRIM_STATE_FIELD);
         if (!"KEYGUARD".equals(String.valueOf(state))) return "scrim state=" + state;
-        if (!Reflect.bool(scrimController, "mScreenOn")) return "scrim reports screen off";
-        if (Reflect.bool(scrimController, "mIsBouncerToGoneTransitionRunning"))
-            return "bouncer transition";
-        if (Reflect.bool(scrimController, "mOccludeAnimationPlaying"))
-            return "occlusion transition";
-        if (Reflect.bool(scrimController, "mTransitioningToFullShade")) return "shade transition";
-        float bouncerHidden = Reflect.decimal(scrimController, "mBouncerHiddenFraction");
+        if (!Reflect.bool(scrimController, SCRIM_SCREEN_ON)) return "scrim reports screen off";
+        if (Reflect.bool(scrimController, SCRIM_BOUNCER_TO_GONE)) return "bouncer transition";
+        if (Reflect.bool(scrimController, SCRIM_OCCLUDE_ANIMATION)) return "occlusion transition";
+        if (Reflect.bool(scrimController, SCRIM_TO_FULL_SHADE)) return "shade transition";
+        float bouncerHidden = Reflect.decimal(scrimController, SCRIM_BOUNCER_HIDDEN);
         if (!(bouncerHidden >= 1f)) return "bouncer hidden fraction=" + bouncerHidden;
-        float alpha = Reflect.decimal(scrimController, "mInFrontAlpha");
+        float alpha = Reflect.decimal(scrimController, SCRIM_FRONT_ALPHA);
         if (!(alpha <= .001f)) return "front scrim alpha=" + alpha;
-        if (Reflect.bool(udfpsController, "mOnFingerDown")) return "UDFPS reports finger down";
+        if (Reflect.bool(udfpsController, FINGER_DOWN_FIELD)) return "UDFPS reports finger down";
         return null;
     }
 
     static String windowStateBlock(Object state, String[] windowGuards)
             throws ReflectiveOperationException {
-        if (!Reflect.bool(state, "keyguardShowing")) return "window state: keyguard not showing";
-        int status = Reflect.integer(state, "statusBarState");
+        if (!Reflect.bool(state, KEYGUARD_SHOWING)) return "window state: keyguard not showing";
+        int status = Reflect.integer(state, STATUS_BAR_STATE);
         // YAAP's lock screen itself expands the shade window. Use its dedicated QS flag
         // and require KEYGUARD (1), which excludes ordinary shade and locked shade (2).
         if (status != 1) return "window state: statusBarState=" + status;
@@ -340,13 +320,13 @@ public final class VisualizerRuntime {
     private boolean mount() {
         if (overlay != null)
             return overlay.getParent() != null
-                    && root.findViewById(id("scrim_behind")) == behind
+                    && root.findViewById(id(SCRIM_BEHIND_ID)) == behind
                     && behind.getParent() == overlay.getParent()
                     && front.getParent() == overlay.getParent();
-        behind = root.findViewById(id("scrim_behind"));
-        front = root.findViewById(id("scrim_in_front"));
-        bouncer = root.findViewById(id("keyguard_bouncer_container"));
-        keyguard = root.findViewById(id("keyguard_root_view"));
+        behind = root.findViewById(id(SCRIM_BEHIND_ID));
+        front = root.findViewById(id(SCRIM_IN_FRONT_ID));
+        bouncer = root.findViewById(id(BOUNCER_ID));
+        keyguard = root.findViewById(id(KEYGUARD_ROOT_ID));
         if (behind == null
                 || front == null
                 || bouncer == null
@@ -410,12 +390,12 @@ public final class VisualizerRuntime {
                 suspend();
                 return;
             }
-            Object params = Reflect.get(udfpsController, "mOverlayParams");
-            Rect sensor = new Rect((Rect) Reflect.get(params, "sensorBounds"));
-            int width = Reflect.integer(params, "naturalDisplayWidth");
-            int height = Reflect.integer(params, "naturalDisplayHeight");
+            Object params = Reflect.get(udfpsController, OVERLAY_PARAMS_FIELD);
+            Rect sensor = new Rect((Rect) Reflect.get(params, SENSOR_BOUNDS));
+            int width = Reflect.integer(params, NATURAL_WIDTH);
+            int height = Reflect.integer(params, NATURAL_HEIGHT);
             if (!VisibilityPolicy.validSensorBounds(
-                    Reflect.integer(params, "rotation"),
+                    Reflect.integer(params, ROTATION),
                     width,
                     height,
                     root.getWidth(),

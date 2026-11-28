@@ -9,6 +9,7 @@ import android.media.session.MediaSession;
 import android.os.Process;
 import android.service.notification.StatusBarNotification;
 import io.github.juanmacasado.musicvisualizer.hooks.Reflect;
+import io.github.juanmacasado.musicvisualizer.hooks.SystemUiContract;
 import java.util.Map;
 
 /** Reads the image already associated with the current media notification by SystemUI. */
@@ -23,14 +24,14 @@ public final class NotificationArtwork {
             title = metadata.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
         if (title == null || title.length() == 0) return null;
         try {
-            Object key = Reflect.get(manager, "mMediaNotificationKey");
+            Object key = Reflect.get(manager, SystemUiContract.MEDIA_NOTIFICATION_KEY);
             if (!(key instanceof String)) return null;
             MediaSession.Token token = controller.getSessionToken();
-            Object collection = Reflect.get(manager, "mNotifCollection");
-            Object entry = fromMap(Reflect.get(collection, "mNotificationSet"), key);
+            Object collection = Reflect.get(manager, SystemUiContract.NOTIF_COLLECTION);
+            Object entry = fromMap(Reflect.get(collection, SystemUiContract.NOTIFICATION_SET), key);
             if (entry == null
-                    || !(Reflect.get(entry, "mSbn") instanceof StatusBarNotification status))
-                return null;
+                    || !(Reflect.get(entry, SystemUiContract.NOTIFICATION_SBN)
+                            instanceof StatusBarNotification status)) return null;
             if (!Process.myUserHandle().equals(status.getUser())
                     || !player.equals(status.getPackageName())) return null;
             Notification notification = status.getNotification();
@@ -59,14 +60,15 @@ public final class NotificationArtwork {
             String player,
             CharSequence title) {
         try {
-            Object pipeline = Reflect.get(manager, "mMediaDataManager");
-            Object data = fromMap(Reflect.get(pipeline, "mediaEntries"), key);
+            Object pipeline = Reflect.get(manager, SystemUiContract.MEDIA_DATA_MANAGER);
+            Object data = fromMap(Reflect.get(pipeline, SystemUiContract.MEDIA_ENTRIES), key);
             if (data == null
-                    || Reflect.integer(data, "userId") != 0
-                    || !player.equals(Reflect.get(data, "packageName"))
-                    || !token.equals(Reflect.get(data, "token"))
-                    || !sameTitle(title, Reflect.get(data, "song"))) return null;
-            Object icon = Reflect.get(data, "artwork");
+                    || Reflect.integer(data, SystemUiContract.MEDIA_DATA_USER) != 0
+                    || !player.equals(Reflect.get(data, SystemUiContract.MEDIA_DATA_PACKAGE))
+                    || !token.equals(Reflect.get(data, SystemUiContract.MEDIA_DATA_TOKEN))
+                    || !sameTitle(title, Reflect.get(data, SystemUiContract.MEDIA_DATA_SONG)))
+                return null;
+            Object icon = Reflect.get(data, SystemUiContract.MEDIA_DATA_ARTWORK);
             return icon instanceof Icon ? (Icon) icon : null;
         } catch (ReflectiveOperationException | RuntimeException e) {
             return null;

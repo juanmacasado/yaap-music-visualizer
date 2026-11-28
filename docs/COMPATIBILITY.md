@@ -16,7 +16,7 @@ Obtain `SystemUI.apk` locally from the build you want to check. On an already co
 python3 scripts/check-reference.py /path/to/SystemUI.apk --sdk 37
 ```
 
-Use SDK 35 for Android 15 and 36 for Android 16. The checker reads class definitions from DEX and reports missing required and optional members. A static pass is a prerequisite for further testing. It cannot establish ART hook execution, view composition, biometric behavior or audio capture. After an OTA, open Vector and keep both effects off for the first runtime check.
+Use SDK 35 for Android 15 and 36 for Android 16. The checker reads class definitions from DEX and compares them with `scripts/systemui-contract.json`, the same contract the module verifies at startup. It reports missing required and optional members. A static pass is a prerequisite for further testing. It cannot establish ART hook execution, view composition, biometric behavior or audio capture. After an OTA, open Vector and keep both effects off for the first runtime check.
 
 ## Runtime checklist
 
