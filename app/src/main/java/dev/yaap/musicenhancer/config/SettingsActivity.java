@@ -105,7 +105,7 @@ public final class SettingsActivity extends Activity {
             recreate();
         });
         add(layout, text("Effects appear when music is playing and the lock screen is awake. Enable the module for SystemUI in Vector.", 13, SECONDARY), 18);
-        add(layout, text("0.3.0-alpha.1 · OnePlus 12", 12, SECONDARY), 10);
+        add(layout, text(versionName() + " · OnePlus 12", 12, SECONDARY), 10);
     }
 
     private LinearLayout section(LinearLayout parent, String heading, int top) {
@@ -210,6 +210,14 @@ public final class SettingsActivity extends Activity {
     @Override protected void onPause() {
         flushSliders();
         super.onPause();
+    }
+
+    private String versionName() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return "Unknown version";
+        }
     }
 
     private void notifySettingsChanged() { getContentResolver().notifyChange(ConfigProvider.URI, null); }
