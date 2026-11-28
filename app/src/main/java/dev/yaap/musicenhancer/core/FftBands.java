@@ -59,6 +59,8 @@ public final class FftBands {
     }
 
     private static void checkCount(int count) {
-        if (count < 8 || count > 96) throw new IllegalArgumentException("bands");
+        if (count < Options.BARS.min() || count > Options.BARS.max()) {
+            throw new IllegalArgumentException("bands");
+        }
     }
 }

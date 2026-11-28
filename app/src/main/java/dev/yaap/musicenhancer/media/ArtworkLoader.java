@@ -13,7 +13,9 @@ import android.graphics.drawable.Icon;
 import android.media.MediaMetadata;
 import android.net.Uri;
 import android.os.Handler;
-import android.util.Log;
+import dev.yaap.musicenhancer.core.Constants;
+import dev.yaap.musicenhancer.core.Options;
+import dev.yaap.musicenhancer.log.ModuleLog;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -45,7 +47,7 @@ public final class ArtworkLoader {
                     TimeUnit.SECONDS,
                     new ArrayBlockingQueue<>(1),
                     r -> {
-                        Thread t = new Thread(r, "YME-art");
+                        Thread t = new Thread(r, Constants.threadName("art"));
                         t.setDaemon(true);
                         return t;
                     },
@@ -70,13 +72,13 @@ public final class ArtworkLoader {
         long token = ++generation;
         worker.getQueue().clear();
         if (metadata == null) {
-            listener.onArtwork(null, 0xff80cbc4);
+            listener.onArtwork(null, Options.DEFAULT_COLOR);
             return;
         }
         worker.execute(() -> {
             if (token != generation) return;
             Bitmap bitmap = null;
-            int color = 0xff80cbc4;
+            int color = Options.DEFAULT_COLOR;
             try {
                 int playerUid = uidOf(player);
                 for (String key :
@@ -111,8 +113,7 @@ public final class ArtworkLoader {
                         }
                 if (bitmap == null && notificationArt != null) {
                     bitmap = decodeIcon(notificationArt, playerUid);
-                    if (bitmap != null)
-                        Log.i("YAAPMusicVisualizer", "Artwork source: SystemUI media notification");
+                    if (bitmap != null) ModuleLog.i("Artwork source: SystemUI media notification");
                 }
                 if (bitmap != null) color = albumColor(bitmap);
             } catch (Exception | OutOfMemoryError e) {
@@ -222,7 +223,7 @@ public final class ArtworkLoader {
                 b += Color.blue(c) * w;
                 weight += w;
             }
-        if (weight == 0) return 0xff80cbc4;
+        if (weight == 0) return Options.DEFAULT_COLOR;
         int c = Color.rgb((int) (r / weight), (int) (g / weight), (int) (b / weight));
         Color.colorToHSV(c, hsv);
         hsv[1] = Math.max(.35f, hsv[1]);

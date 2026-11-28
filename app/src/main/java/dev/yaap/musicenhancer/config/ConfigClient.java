@@ -6,9 +6,10 @@ import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
-import android.util.Log;
+import dev.yaap.musicenhancer.core.Constants;
 import dev.yaap.musicenhancer.core.LockscreenPrivacy;
 import dev.yaap.musicenhancer.core.Options;
+import dev.yaap.musicenhancer.log.ModuleLog;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
@@ -24,7 +25,7 @@ public final class ConfigClient {
     private final Listener listener;
     private final ExecutorService worker =
             Executors.newSingleThreadExecutor(r -> {
-                Thread t = new Thread(r, "YME-config");
+                Thread t = new Thread(r, Constants.threadName("config"));
                 t.setDaemon(true);
                 return t;
             });
@@ -54,7 +55,7 @@ public final class ConfigClient {
                     context.getContentResolver().registerContentObserver(setting, false, observer);
                 }
             } catch (RuntimeException e) {
-                Log.w("YAAPMusicVisualizer", "Config observer unavailable");
+                ModuleLog.w("Config observer unavailable");
             }
         });
         request();
@@ -78,11 +79,15 @@ public final class ConfigClient {
             try {
                 Bundle bundle =
                         context.getContentResolver()
-                                .call(ConfigProvider.URI, "snapshot", null, null);
+                                .call(
+                                        ConfigProvider.URI,
+                                        ConfigProvider.METHOD_SNAPSHOT,
+                                        null,
+                                        null);
                 if (bundle != null)
                     for (String key : bundle.keySet()) map.put(key, bundle.get(key));
             } catch (RuntimeException e) {
-                Log.w("YAAPMusicVisualizer", "Config unavailable; functions disabled");
+                ModuleLog.w("Config unavailable; functions disabled");
             }
             Options snapshot = new Options(map);
             boolean primary = currentUserIsPrimary();

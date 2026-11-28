@@ -8,10 +8,11 @@ import android.media.audiofx.Visualizer;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
-import android.util.Log;
+import dev.yaap.musicenhancer.core.Constants;
 import dev.yaap.musicenhancer.core.FftBands;
 import dev.yaap.musicenhancer.core.Options;
 import dev.yaap.musicenhancer.core.RetryGate;
+import dev.yaap.musicenhancer.log.ModuleLog;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -23,6 +24,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * {@link #close} releases the thread and the audio observer.
  */
 public final class PulseCapture {
+
     public interface Listener {
         void onBands(float[] bands);
     }
@@ -37,7 +39,7 @@ public final class PulseCapture {
     private boolean preferSession, watching;
     private int routeSignature;
     private final Listener listener;
-    private final HandlerThread thread = new HandlerThread("YME-FFT");
+    private final HandlerThread thread = new HandlerThread(Constants.threadName("fft"));
     private final Handler audio;
 
     private record Frame(long generation, float[] bands) {}
@@ -95,7 +97,7 @@ public final class PulseCapture {
                 manager.registerAudioPlaybackCallback(playbackCallback, main);
                 watching = true;
             } catch (RuntimeException e) {
-                Log.w("YAAPMusicVisualizer", "Audio route observer unavailable");
+                ModuleLog.w("Audio route observer unavailable");
             }
     }
 
@@ -211,7 +213,7 @@ public final class PulseCapture {
     }
 
     private void fail(long token, String reason) {
-        Log.w("YAAPMusicVisualizer", "FFT unavailable: " + reason);
+        ModuleLog.w("FFT unavailable: " + reason);
         main.post(() -> {
             if (token == generation) {
                 requested = false;

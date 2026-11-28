@@ -9,6 +9,7 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Process;
+import dev.yaap.musicenhancer.core.Constants;
 import java.util.Map;
 
 /** Only the module and SystemUI UID may read. No external write methods exist. */
@@ -16,6 +17,9 @@ public final class ConfigProvider extends ContentProvider {
     public static final String AUTHORITY = "dev.yaap.musicenhancer.config";
     public static final Uri URI = Uri.parse("content://" + AUTHORITY + "/config");
     public static final String PREFS = "settings";
+
+    /** The only method callers may use; it returns all settings as a Bundle. */
+    public static final String METHOD_SNAPSHOT = "snapshot";
 
     @Override
     public boolean onCreate() {
@@ -26,7 +30,8 @@ public final class ConfigProvider extends ContentProvider {
         int uid = Binder.getCallingUid();
         if (uid == Process.myUid()) return;
         try {
-            int sysui = getContext().getPackageManager().getPackageUid("com.android.systemui", 0);
+            int sysui =
+                    getContext().getPackageManager().getPackageUid(Constants.SYSTEMUI_PACKAGE, 0);
             if (uid == sysui) return;
         } catch (PackageManager.NameNotFoundException ignored) {
         }
@@ -36,7 +41,7 @@ public final class ConfigProvider extends ContentProvider {
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
         enforceReader();
-        if (!"snapshot".equals(method) || arg != null)
+        if (!METHOD_SNAPSHOT.equals(method) || arg != null)
             throw new IllegalArgumentException("read-only snapshot");
         Bundle result = new Bundle();
         for (Map.Entry<String, ?> e :
