@@ -49,7 +49,7 @@ public final class LockscreenStateTest {
 
     private static String block(Object state, Class<?> type, int sdk)
             throws ReflectiveOperationException {
-        return VisualizerRuntime.windowStateBlock(state, HookContract.windowGuards(type, sdk));
+        return VisualizerRuntime.windowStateBlock(state, ContractVerifier.windowGuards(type, sdk));
     }
 
     @Test
@@ -82,19 +82,19 @@ public final class LockscreenStateTest {
         assertNull(block(old, State15.class, 35));
         old.dozing = true;
         assertEquals("window state: dozing", block(old, State15.class, 35));
-        HookContract.windowGuards(State16.class, 36);
+        ContractVerifier.windowGuards(State16.class, 36);
     }
 
     @Test
     public void unknownGuardLayoutsAreRejected() {
         assertThrows(
                 ReflectiveOperationException.class,
-                () -> HookContract.windowGuards(State15.class, 36));
+                () -> ContractVerifier.windowGuards(State15.class, 36));
         assertThrows(
                 ReflectiveOperationException.class,
-                () -> HookContract.windowGuards(State16.class, 37));
+                () -> ContractVerifier.windowGuards(State16.class, 37));
         assertThrows(
                 ReflectiveOperationException.class,
-                () -> HookContract.windowGuards(WrongType.class, 35));
+                () -> ContractVerifier.windowGuards(WrongType.class, 35));
     }
 }

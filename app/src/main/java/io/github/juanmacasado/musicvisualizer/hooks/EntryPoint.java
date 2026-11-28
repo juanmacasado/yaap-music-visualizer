@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.juanmacasado.musicvisualizer.hooks;
 
-import android.graphics.Rect;
-import android.media.MediaMetadata;
-import android.media.session.MediaController;
+import static io.github.juanmacasado.musicvisualizer.hooks.SystemUiContract.*;
+
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -23,7 +22,6 @@ import java.util.List;
 
 /** Legacy API is intentional: compatible with the installed Vector 2.2 legacy bridge. */
 public final class EntryPoint implements IXposedHookLoadPackage {
-    private static final String PREFIX = Constants.SYSTEMUI_PACKAGE + ".";
     // Vector constructs this entry point during Zygote specialization, before a main Looper exists.
     private Handler main;
     private final List<XC_MethodHook.Unhook> hooks = new ArrayList<>();
@@ -45,74 +43,27 @@ public final class EntryPoint implements IXposedHookLoadPackage {
             return;
         }
         try {
-            ClassLoader loader = p.classLoader;
-            Class<?> windowClass = type(loader, "shade.NotificationShadeWindowControllerImpl");
-            Class<?> stateClass = type(loader, "shade.NotificationShadeWindowState");
-            Class<?> mediaClass = mediaManagerType(loader);
-            Class<?> scrimClass = type(loader, "statusbar.phone.ScrimController");
-            Class<?> udfpsClass = type(loader, "biometrics.UdfpsController");
-            Class<?> paramsClass = type(loader, "biometrics.shared.model.UdfpsOverlayParams");
-            HookContract.requireField(windowClass, "mCurrentState", stateClass);
-            HookContract.requireField(windowClass, "mWindowRootView", ViewGroup.class);
-            HookContract.requireField(mediaClass, "mMediaController", MediaController.class);
-            HookContract.requireField(mediaClass, "mMediaMetadata", MediaMetadata.class);
-            windowGuards = HookContract.windowGuards(stateClass, Build.VERSION.SDK_INT);
-            HookContract.requireField(
-                    scrimClass, "mState", type(loader, "statusbar.phone.ScrimState"));
-            require(
-                    scrimClass,
-                    boolean.class,
-                    "mScreenOn",
-                    "mIsBouncerToGoneTransitionRunning",
-                    "mOccludeAnimationPlaying",
-                    "mTransitioningToFullShade");
-            require(scrimClass, float.class, "mBouncerHiddenFraction", "mInFrontAlpha");
-            HookContract.requireField(udfpsClass, "mOnFingerDown", boolean.class);
-            HookContract.requireField(udfpsClass, "mOverlayParams", paramsClass);
-            HookContract.requireField(paramsClass, "sensorBounds", Rect.class);
-            require(
-                    paramsClass,
-                    int.class,
-                    "rotation",
-                    "naturalDisplayWidth",
-                    "naturalDisplayHeight");
-            Method apply = method(windowClass, "apply", stateClass);
-            Method rootAttach = attachMethod(loader, "scene.ui.view.WindowRootView");
-            Method shadeRootAttach = attachMethod(loader, "shade.NotificationShadeWindowView");
-            if (rootAttach == null && shadeRootAttach == null)
-                throw new NoSuchMethodException("Shade window attachment");
-            Method mediaUpdate = optionalMethod(mediaClass, "dispatchUpdateMediaMetaData");
-            Method scrimUpdate = method(scrimClass, "updateScrims");
-            Method scrimApply = method(scrimClass, "applyAndDispatchState");
-            Method fingerDown =
-                    method(
-                            udfpsClass,
-                            "onFingerDown",
-                            long.class,
-                            int.class,
-                            float.class,
-                            float.class,
-                            float.class,
-                            float.class,
-                            float.class,
-                            long.class,
-                            long.class,
-                            boolean.class);
-            Method fingerUp =
-                    method(
-                            udfpsClass,
-                            "onFingerUp",
-                            long.class,
-                            View.class,
-                            int.class,
-                            float.class,
-                            float.class,
-                            float.class,
-                            float.class,
-                            float.class,
-                            long.class,
-                            long.class,
-                            boolean.class);
+            // Verifies every class, field and method in SystemUiContract before any hook exists.
+            ContractVerifier.Verified contract =
+                    ContractVerifier.verify(p.classLoader, Build.VERSION.SDK_INT);
+            windowGuards = contract.windowGuards();
+            Class<?> windowClass = contract.type(WINDOW);
+            Class<?> mediaClass = contract.type(MEDIA);
+            Class<?> scrimClass = contract.type(SCRIM);
+            Class<?> udfpsClass = contract.type(UDFPS);
+            for (String key : List.of(WINDOW_ROOT, SHADE_ROOT)) {
+                Class<?> root = contract.type(key);
+                if (root != null && !ViewGroup.class.isAssignableFrom(root))
+                    throw new ReflectiveOperationException("Unexpected shade root");
+            }
+            Method apply = contract.method(WINDOW, APPLY);
+            Method rootAttach = contract.method(WINDOW_ROOT, ATTACHED);
+            Method shadeRootAttach = contract.method(SHADE_ROOT, ATTACHED);
+            Method mediaUpdate = contract.method(MEDIA, MEDIA_UPDATE);
+            Method scrimUpdate = contract.method(SCRIM, UPDATE_SCRIMS);
+            Method scrimApply = contract.method(SCRIM, APPLY_AND_DISPATCH);
+            Method fingerDown = contract.method(UDFPS, FINGER_DOWN);
+            Method fingerUp = contract.method(UDFPS, FINGER_UP);
             // Verify everything before registering any callback; partial registration is rolled
             // back.
             hook(
@@ -122,8 +73,8 @@ public final class EntryPoint implements IXposedHookLoadPackage {
                         void run(MethodHookParam q) throws ReflectiveOperationException {
                             window = q.thisObject;
                             if (runtime != null) runtime.state(q.args[0]);
-                            else if (Reflect.get(window, "mWindowRootView")
-                                    instanceof ViewGroup root) queueAttach(root);
+                            else if (Reflect.get(window, ROOT_VIEW) instanceof ViewGroup root)
+                                queueAttach(root);
                         }
                     },
                     true);
@@ -170,7 +121,7 @@ public final class EntryPoint implements IXposedHookLoadPackage {
                         @Override
                         void run(MethodHookParam q) throws ReflectiveOperationException {
                             udfps = q.thisObject;
-                            finger = Reflect.bool(udfps, "mOnFingerDown");
+                            finger = Reflect.bool(udfps, FINGER_DOWN_FIELD);
                             updateUdfps();
                         }
                     },
@@ -197,12 +148,12 @@ public final class EntryPoint implements IXposedHookLoadPackage {
                     udfpsClass,
                     owner -> {
                         udfps = owner;
-                        finger = Reflect.bool(udfps, "mOnFingerDown");
+                        finger = Reflect.bool(udfps, FINGER_DOWN_FIELD);
                         updateUdfps();
                     });
             // Sensor geometry can change after display-mode/resolution updates.
             for (Method m : udfpsClass.getDeclaredMethods())
-                if (m.getName().equals("updateOverlayParams"))
+                if (m.getName().equals(UPDATE_OVERLAY_PARAMS))
                     hook(
                             m,
                             new Callback() {
@@ -268,7 +219,7 @@ public final class EntryPoint implements IXposedHookLoadPackage {
     private void updateState() {
         if (runtime == null || window == null) return;
         try {
-            runtime.state(Reflect.get(window, "mCurrentState"));
+            runtime.state(Reflect.get(window, CURRENT_STATE));
         } catch (Throwable e) {
             disable(e);
         }
@@ -412,52 +363,5 @@ public final class EntryPoint implements IXposedHookLoadPackage {
         XC_MethodHook callback = observation(observer);
         for (Constructor<?> c : type.getDeclaredConstructors())
             registered(XposedBridge.hookMethod(c, callback));
-    }
-
-    private static Class<?> type(ClassLoader l, String name) throws ClassNotFoundException {
-        return Class.forName(PREFIX + name, false, l);
-    }
-
-    private static Class<?> mediaManagerType(ClassLoader loader) throws ClassNotFoundException {
-        try {
-            return type(loader, "media.NotificationMediaManager");
-        } catch (ClassNotFoundException missing) {
-            return type(loader, "statusbar.NotificationMediaManager");
-        }
-    }
-
-    private static void require(Class<?> owner, Class<?> type, String... names)
-            throws ReflectiveOperationException {
-        for (String name : names) HookContract.requireField(owner, name, type);
-    }
-
-    private static Method method(Class<?> c, String name, Class<?>... args)
-            throws NoSuchMethodException {
-        Method m = c.getDeclaredMethod(name, args);
-        if (m.getReturnType() != void.class
-                || java.lang.reflect.Modifier.isStatic(m.getModifiers()))
-            throw new NoSuchMethodException("Unexpected method type: " + name);
-        m.setAccessible(true);
-        return m;
-    }
-
-    private static Method optionalMethod(Class<?> owner, String name) {
-        try {
-            return method(owner, name);
-        } catch (NoSuchMethodException missing) {
-            return null;
-        }
-    }
-
-    private static Method attachMethod(ClassLoader loader, String name)
-            throws ReflectiveOperationException {
-        try {
-            Class<?> root = type(loader, name);
-            if (!ViewGroup.class.isAssignableFrom(root))
-                throw new ReflectiveOperationException("Unexpected shade root");
-            return optionalMethod(root, "onAttachedToWindow");
-        } catch (ClassNotFoundException missing) {
-            return null;
-        }
     }
 }
