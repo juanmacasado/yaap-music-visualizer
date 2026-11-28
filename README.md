@@ -26,6 +26,6 @@ The Android application ID remains `dev.yaap.musicenhancer`. The release certifi
 
 Album artwork depends on what the player publishes to Android. Pulse requires a route that exposes FFT through Android's `Visualizer`. Direct, offload, USB and Bluetooth routes can behave differently. [Test coverage](docs/COMPATIBILITY.md#runtime-checklist) explains what has been verified.
 
-[Build instructions](docs/BUILDING.md) · [Architecture](docs/ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Build instructions](docs/BUILDING.md) · [Architecture](docs/ARCHITECTURE.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 Licensed under [GPL-3.0-only](LICENSE). See [NOTICE](NOTICE) for attribution and upstream references.

@@ -1,0 +1,37 @@
+# Changelog
+
+Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](https://semver.org/); release notes for each tag are in [docs/releases](docs/releases).
+
+## Unreleased
+
+### Changed
+
+- The package ID is now `io.github.juanmacasado.musicvisualizer`. Disable and uninstall `dev.yaap.musicenhancer` (0.3.0-alpha.2 and earlier) before installing.
+- New launcher icon.
+- Settings are excluded from cloud backup and device transfer.
+
+### Development
+
+- Gradle with wrapper for development and Android Studio. Unit tests (JUnit), Android lint and a format check (google-java-format, AOSP style) run in CI.
+- Each setting is declared once with its key, default and range.
+- Issue and pull request templates, and Dependabot for actions and Gradle plugins.
+
+## 0.3.0-alpha.2 – 2026-11-28
+
+### Added
+
+- Artwork and Pulse follow the lock screen privacy settings. Hiding sensitive notification content keeps the artwork.
+
+### Fixed
+
+- Artwork URIs are opened only when the player itself may read them.
+- Each Pulse bar reads its own frequency range; low bars no longer move in pairs.
+- After an FFT failure, Pulse waits 30 seconds before retrying, also across screen off and on.
+
+### Development
+
+- Releases are published from a draft after CI checks the signed APK against a rebuild of the tagged source.
+
+## 0.3.0-alpha.1 – 2026-11-28
+
+First public prerelease: full-screen lock screen album artwork and an FFT visualizer for YAAP on OnePlus 12.

@@ -1,24 +1,58 @@
 name: Bug report
-description: Report a functional issue on YAAP for OnePlus 12.
+description: Something does not work on YAAP for OnePlus 12.
+labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Keep logs short and remove device serials, personal details and media titles. Use private vulnerability reporting for security issues.
+      value: |
+        Keep logs short and remove device serials, account names and media titles.
+        Report security problems privately instead (see the link on the previous page).
   - type: input
     id: module
     attributes:
       label: Module version
+      description: Shown at the bottom of the settings screen.
+      placeholder: 0.3.0-alpha.2
     validations:
       required: true
   - type: input
     id: rom
     attributes:
-      label: YAAP Android version and build date
+      label: YAAP version
+      description: Android version and build date from Settings → About phone.
+      placeholder: Android 17, 2026-11-20
+    validations:
+      required: true
+  - type: input
+    id: framework
+    attributes:
+      label: Xposed framework
+      placeholder: Vector 2.2 with NeoZygisk 2.4
+    validations:
+      required: true
+  - type: dropdown
+    id: feature
+    attributes:
+      label: Affected feature
+      options:
+        - Album artwork
+        - Pulse visualizer
+        - Both effects
+        - Settings app
+        - Unlocking or SystemUI stability
+        - Other
     validations:
       required: true
   - type: textarea
     id: behavior
     attributes:
-      label: Steps, expected behavior and actual behavior
+      label: What happened
+      description: Steps to reproduce, what you expected and what happened instead. Mention the music app and audio route (speaker, Bluetooth, USB).
     validations:
       required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log excerpt
+      description: The shortest relevant part of `adb logcat -s YAAPMusicVisualizer`.
+      render: text
