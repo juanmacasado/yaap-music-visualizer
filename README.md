@@ -22,7 +22,7 @@ Other ROMs and devices are outside the support scope. The module checks for the 
 2. Open the APK on the phone. Set the module's scope to **SystemUI** (`com.android.systemui`) in Vector or your compatible framework. Follow the framework's instructions to reload SystemUI.
 3. With both effects off, check that PIN and fingerprint unlock work. Enable **Full-screen album artwork** first and test with local playback. Test **Audio visualizer** separately.
 
-The Android application ID remains `dev.yaap.musicenhancer`. The release certificate's signing lineage supports an in-place update from the original `0.2.9-dev` build. Android requires a compatible signing certificate, so independently signed builds may require reinstalling and reconfiguring the module.
+The Android application ID is `io.github.juanmacasado.musicvisualizer`. Releases up to 0.3.0-alpha.2 used `dev.yaap.musicenhancer`. Android treats that as a different app, so disable it in Vector and uninstall it before installing a newer release. Updates within the same ID need the same signing certificate, so independently signed builds require reinstalling and reconfiguring the module.
 
 Album artwork depends on what the player publishes to Android. Pulse requires a route that exposes FFT through Android's `Visualizer`. Direct, offload, USB and Bluetooth routes can behave differently. [Test coverage](docs/COMPATIBILITY.md#runtime-checklist) explains what has been verified.
 
