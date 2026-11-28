@@ -12,12 +12,10 @@ import dev.yaap.musicenhancer.core.LockscreenPrivacy;
 final class PrivacySettings {
     // Settings.Secure keys that SystemUI uses for lock screen notifications and media.
     private static final String SHOW_NOTIFICATIONS = "lock_screen_show_notifications";
-    private static final String SHOW_SENSITIVE_CONTENT = "lock_screen_allow_private_notifications";
     private static final String SHOW_MEDIA_CONTROLS = "media_controls_lock_screen";
 
     static final Uri[] URIS = {
             Settings.Secure.getUriFor(SHOW_NOTIFICATIONS),
-            Settings.Secure.getUriFor(SHOW_SENSITIVE_CONTENT),
             Settings.Secure.getUriFor(SHOW_MEDIA_CONTROLS),
     };
 
@@ -28,10 +26,8 @@ final class PrivacySettings {
             ContentResolver resolver = context.getContentResolver();
             DevicePolicyManager policy = context.getSystemService(DevicePolicyManager.class);
             int disabled = policy == null ? 0 : policy.getKeyguardDisabledFeatures(null);
-            // A missing sensitive-content value counts as hidden, matching SystemUI.
             return new LockscreenPrivacy(
                     Settings.Secure.getInt(resolver, SHOW_NOTIFICATIONS, 1) != 0,
-                    Settings.Secure.getInt(resolver, SHOW_SENSITIVE_CONTENT, 0) != 0,
                     Settings.Secure.getInt(resolver, SHOW_MEDIA_CONTROLS, 1) != 0,
                     (disabled & DevicePolicyManager.KEYGUARD_DISABLE_SECURE_NOTIFICATIONS) != 0,
                     (disabled & DevicePolicyManager.KEYGUARD_DISABLE_UNREDACTED_NOTIFICATIONS) != 0);

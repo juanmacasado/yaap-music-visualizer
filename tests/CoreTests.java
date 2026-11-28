@@ -91,14 +91,13 @@ public final class CoreTests {
     }
 
     static void lockscreenPrivacy() {
-        LockscreenPrivacy open=new LockscreenPrivacy(true,true,true,false,false);
+        LockscreenPrivacy open=new LockscreenPrivacy(true,true,false,false);
         check(open.mayShowMedia() && open.mayShowArtwork(),"default settings allow both");
         check(!LockscreenPrivacy.HIDDEN.mayShowMedia() && !LockscreenPrivacy.HIDDEN.mayShowArtwork(),"unreadable settings fail closed");
-        check(!new LockscreenPrivacy(false,true,true,false,false).mayShowMedia(),"no lock screen notifications");
-        check(!new LockscreenPrivacy(true,true,false,false,false).mayShowMedia(),"media hidden on lock screen");
-        check(!new LockscreenPrivacy(true,true,true,true,false).mayShowMedia(),"admin hides notifications");
-        LockscreenPrivacy redacted=new LockscreenPrivacy(true,false,true,false,false);
-        check(redacted.mayShowMedia() && !redacted.mayShowArtwork(),"sensitive content hidden keeps Pulse but not artwork");
-        check(!new LockscreenPrivacy(true,true,true,false,true).mayShowArtwork(),"admin redacts notifications");
+        check(!new LockscreenPrivacy(false,true,false,false).mayShowMedia(),"no lock screen notifications");
+        check(!new LockscreenPrivacy(true,false,false,false).mayShowMedia(),"media hidden on lock screen");
+        check(!new LockscreenPrivacy(true,true,true,false).mayShowMedia(),"admin hides notifications");
+        LockscreenPrivacy redacted=new LockscreenPrivacy(true,true,false,true);
+        check(redacted.mayShowMedia() && !redacted.mayShowArtwork(),"admin redaction keeps Pulse but not artwork");
     }
 }
