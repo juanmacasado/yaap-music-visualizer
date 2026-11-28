@@ -7,16 +7,29 @@ import static org.junit.Assert.assertThrows;
 
 import org.junit.Test;
 
-/** Window-state fixtures shaped like YAAP's NotificationShadeWindowState on each Android version. */
+/**
+ * Window-state fixtures shaped like YAAP's NotificationShadeWindowState on each Android version.
+ */
 public final class LockscreenStateTest {
     @SuppressWarnings("unused") // Fields are read by reflection.
     private static class State15 {
         boolean keyguardShowing = true;
         int statusBarState = 1;
         boolean shadeOrQsExpanded = true;
-        boolean keyguardOccluded, keyguardGoingAway, keyguardFadingAway, bouncerShowing, dozing,
-                qsExpanded, keyguardNeedsInput, remoteInputActive, isSwitchingUsers, communalVisible,
-                glanceableHubShowing, dreaming, launchingActivityFromNotification, lightRevealScrimOpaque;
+        boolean keyguardOccluded,
+                keyguardGoingAway,
+                keyguardFadingAway,
+                bouncerShowing,
+                dozing,
+                qsExpanded,
+                keyguardNeedsInput,
+                remoteInputActive,
+                isSwitchingUsers,
+                communalVisible,
+                glanceableHubShowing,
+                dreaming,
+                launchingActivityFromNotification,
+                lightRevealScrimOpaque;
     }
 
     @SuppressWarnings("unused")
@@ -34,7 +47,8 @@ public final class LockscreenStateTest {
         int qsExpanded;
     }
 
-    private static String block(Object state, Class<?> type, int sdk) throws ReflectiveOperationException {
+    private static String block(Object state, Class<?> type, int sdk)
+            throws ReflectiveOperationException {
         return EnhancerRuntime.windowStateBlock(state, HookContract.windowGuards(type, sdk));
     }
 
@@ -73,8 +87,14 @@ public final class LockscreenStateTest {
 
     @Test
     public void unknownGuardLayoutsAreRejected() {
-        assertThrows(ReflectiveOperationException.class, () -> HookContract.windowGuards(State15.class, 36));
-        assertThrows(ReflectiveOperationException.class, () -> HookContract.windowGuards(State16.class, 37));
-        assertThrows(ReflectiveOperationException.class, () -> HookContract.windowGuards(WrongType.class, 35));
+        assertThrows(
+                ReflectiveOperationException.class,
+                () -> HookContract.windowGuards(State15.class, 36));
+        assertThrows(
+                ReflectiveOperationException.class,
+                () -> HookContract.windowGuards(State16.class, 37));
+        assertThrows(
+                ReflectiveOperationException.class,
+                () -> HookContract.windowGuards(WrongType.class, 35));
     }
 }

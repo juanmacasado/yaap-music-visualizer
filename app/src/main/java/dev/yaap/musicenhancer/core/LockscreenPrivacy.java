@@ -4,13 +4,16 @@ package dev.yaap.musicenhancer.core;
 /**
  * Lock screen privacy choices made by the user or a device admin.
  *
- * <p>The overlay is visible while the device is locked, so it follows the same choices as SystemUI's
- * lock screen media controls. Hiding sensitive notification content does not hide album artwork,
- * as in the lock screen media player. A device admin can still require redacted notifications,
- * which hides artwork and colors taken from it.
+ * <p>The overlay is visible while the device is locked, so it follows the same choices as
+ * SystemUI's lock screen media controls. Hiding sensitive notification content does not hide album
+ * artwork, as in the lock screen media player. A device admin can still require redacted
+ * notifications, which hides artwork and colors taken from it.
  */
-public record LockscreenPrivacy(boolean showNotifications, boolean showMediaControls,
-        boolean adminHidesNotifications, boolean adminRedactsNotifications) {
+public record LockscreenPrivacy(
+        boolean showNotifications,
+        boolean showMediaControls,
+        boolean adminHidesNotifications,
+        boolean adminRedactsNotifications) {
 
     /** Used when the settings cannot be read. */
     public static final LockscreenPrivacy HIDDEN = new LockscreenPrivacy(false, false, true, true);

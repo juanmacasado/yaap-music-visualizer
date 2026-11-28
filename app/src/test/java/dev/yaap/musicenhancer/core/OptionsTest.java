@@ -18,8 +18,23 @@ public final class OptionsTest {
 
     @Test
     public void valuesAreClampedToTheirRanges() {
-        Options bounded = new Options(Map.of("art", true, "blur", 999, "dim", -1, "bars", 999,
-                "gainPercent", Integer.MAX_VALUE, "fps", 0, "color", 0x00334455));
+        Options bounded =
+                new Options(
+                        Map.of(
+                                "art",
+                                true,
+                                "blur",
+                                999,
+                                "dim",
+                                -1,
+                                "bars",
+                                999,
+                                "gainPercent",
+                                Integer.MAX_VALUE,
+                                "fps",
+                                0,
+                                "color",
+                                0x00334455));
         assertTrue(bounded.art);
         assertEquals(100, bounded.blur);
         assertEquals(0, bounded.dim);
@@ -31,7 +46,8 @@ public final class OptionsTest {
 
     @Test
     public void invalidTypesKeepSafeDefaults() {
-        Options malformed = new Options(Map.of("art", "true", "pulse", 1, "bars", "32", "dim", Float.NaN));
+        Options malformed =
+                new Options(Map.of("art", "true", "pulse", 1, "bars", "32", "dim", Float.NaN));
         assertFalse(malformed.art);
         assertFalse(malformed.pulse);
         assertEquals(32, malformed.bars);

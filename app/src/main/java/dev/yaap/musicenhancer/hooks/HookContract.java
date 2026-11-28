@@ -28,15 +28,20 @@ final class HookContract {
     private static int introducedIn(String name) {
         return switch (name) {
             case "isOnOrGoingToDream" -> 36;
-            case "isAnimatingGoneToAod", "isAnimatingSurfaceBehind", "launchingActivityFromWidget" -> 37;
+            case "isAnimatingGoneToAod",
+                    "isAnimatingSurfaceBehind",
+                    "launchingActivityFromWidget" ->
+                    37;
             default -> 35;
         };
     }
 
-    static Field requireField(Class<?> owner, String name, Class<?> type) throws ReflectiveOperationException {
+    static Field requireField(Class<?> owner, String name, Class<?> type)
+            throws ReflectiveOperationException {
         Field field = Reflect.field(owner, name);
         if (Modifier.isStatic(field.getModifiers()) || !type.isAssignableFrom(field.getType())) {
-            throw new ReflectiveOperationException("Unexpected field type: " + owner.getSimpleName() + "." + name);
+            throw new ReflectiveOperationException(
+                    "Unexpected field type: " + owner.getSimpleName() + "." + name);
         }
         return field;
     }

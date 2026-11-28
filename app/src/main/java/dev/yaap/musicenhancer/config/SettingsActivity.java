@@ -7,8 +7,8 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.os.Bundle;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
@@ -39,7 +39,8 @@ public final class SettingsActivity extends Activity {
     private final Runnable saveSliders = this::flushSliders;
     private SharedPreferences prefs;
 
-    @Override public void onCreate(Bundle state) {
+    @Override
+    public void onCreate(Bundle state) {
         super.onCreate(state);
         prefs = getSharedPreferences(ConfigProvider.PREFS, MODE_PRIVATE);
 
@@ -47,14 +48,19 @@ public final class SettingsActivity extends Activity {
         scroll.setBackgroundColor(Color.BLACK);
         scroll.setFillViewport(true);
         scroll.setOnApplyWindowInsetsListener((view, insets) -> {
-            Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            Insets safe =
+                    insets.getInsets(
+                            WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
             return insets;
         });
         LinearLayout layout = column();
         layout.setPadding(dp(20), dp(22), dp(20), dp(24));
         layout.setBackgroundColor(Color.BLACK);
-        scroll.addView(layout, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        scroll.addView(
+                layout,
+                new ScrollView.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         setContentView(scroll);
         scroll.requestApplyInsets();
 
@@ -62,20 +68,30 @@ public final class SettingsActivity extends Activity {
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setAccessibilityHeading(true);
         layout.addView(title);
-        add(layout, text("Album artwork and audio visualizer on the lock screen", 14, SECONDARY), 6);
+        add(
+                layout,
+                text("Album artwork and audio visualizer on the lock screen", 14, SECONDARY),
+                6);
         if (!TargetPolicy.isSupportedFamily(Build.VERSION.SDK_INT, Build.FINGERPRINT)) {
-            add(layout, text("Preview only. This module requires YAAP on OnePlus 12.", 14, ACCENT), 10);
+            add(
+                    layout,
+                    text("Preview only. This module requires YAAP on OnePlus 12.", 14, ACCENT),
+                    10);
         }
 
         Options options = new Options(prefs.getAll());
         LinearLayout artwork = section(layout, "Album artwork", 24);
         toggle(artwork, "Full-screen album artwork", "art", options.art);
-        add(artwork, text("Hidden when the lock screen hides notifications or media.", 13, SECONDARY), 2);
+        add(
+                artwork,
+                text("Hidden when the lock screen hides notifications or media.", 13, SECONDARY),
+                2);
         add(artwork, text("Preview", 13, SECONDARY), 6);
         ArtworkPreview preview = new ArtworkPreview(this, options.blur, options.dim);
         preview.setBackground(outline(12, false));
         preview.setClipToOutline(true);
-        LinearLayout.LayoutParams previewSize = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(120));
+        LinearLayout.LayoutParams previewSize =
+                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(120));
         previewSize.topMargin = dp(8);
         artwork.addView(preview, previewSize);
         slider(artwork, "Blur", "blur", options.blur, 0, 100, " %", preview::setBlur);
@@ -84,14 +100,26 @@ public final class SettingsActivity extends Activity {
         LinearLayout pulse = section(layout, "Pulse", 18);
         toggle(pulse, "Audio visualizer", "pulse", options.pulse);
         toggle(pulse, "Match album colors", "albumColors", options.albumColors);
-        toggle(pulse, "Prefer player audio session (experimental)", "preferPlayerSession", options.preferPlayerSession);
+        toggle(
+                pulse,
+                "Prefer player audio session (experimental)",
+                "preferPlayerSession",
+                options.preferPlayerSession);
         slider(pulse, "Bars", "bars", options.bars, 8, 96, "", null);
         slider(pulse, "Maximum height", "heightDp", options.heightDp, 24, 320, " dp", null);
         slider(pulse, "Bottom offset", "bottomDp", options.bottomDp, 0, 320, " dp", null);
         slider(pulse, "Bar spacing", "gapPercent", options.gapPercent, 0, 85, " %", null);
         slider(pulse, "Corner radius", "radiusDp", options.radiusDp, 0, 24, " dp", null);
         slider(pulse, "Updates per second", "fps", options.fps, 10, 30, "", null);
-        slider(pulse, "Visual gain", "gainPercent", Math.round(options.gain * 100), 25, 400, " %", null);
+        slider(
+                pulse,
+                "Visual gain",
+                "gainPercent",
+                Math.round(options.gain * 100),
+                25,
+                400,
+                " %",
+                null);
         addManualColor(pulse, options.color);
 
         LinearLayout playback = section(layout, "Playback", 18);
@@ -104,7 +132,14 @@ public final class SettingsActivity extends Activity {
             notifySettingsChanged();
             recreate();
         });
-        add(layout, text("Effects appear when music is playing and the lock screen is awake. Enable the module for SystemUI in Vector.", 13, SECONDARY), 18);
+        add(
+                layout,
+                text(
+                        "Effects appear when music is playing and the lock screen is awake. Enable"
+                                + " the module for SystemUI in Vector.",
+                        13,
+                        SECONDARY),
+                18);
         add(layout, text(versionName() + " · OnePlus 12", 12, SECONDARY), 10);
     }
 
@@ -135,12 +170,20 @@ public final class SettingsActivity extends Activity {
         });
     }
 
-    private void slider(LinearLayout parent, String title, String key, int initial, int min, int max,
-            String suffix, IntConsumer onPreviewChange) {
+    private void slider(
+            LinearLayout parent,
+            String title,
+            String key,
+            int initial,
+            int min,
+            int max,
+            String suffix,
+            IntConsumer onPreviewChange) {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.CENTER_VERTICAL);
         TextView label = text(title, 15, PRIMARY);
-        row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        row.addView(
+                label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         TextView readout = text(value(initial, suffix), 15, ACCENT);
         readout.setTypeface(Typeface.MONOSPACE);
         row.addView(readout);
@@ -156,20 +199,29 @@ public final class SettingsActivity extends Activity {
         bar.setMinimumHeight(dp(48));
         label.setLabelFor(bar.getId());
         readout.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        parent.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
-        bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                readout.setText(value(progress, suffix));
-                if (onPreviewChange != null) onPreviewChange.accept(progress);
-                if (!fromUser) return;
-                pendingSliders.put(key, progress);
-                main.removeCallbacks(saveSliders);
-                // This also saves changes made by keyboard or accessibility services.
-                main.postDelayed(saveSliders, 180);
-            }
-            @Override public void onStartTrackingTouch(SeekBar seekBar) {}
-            @Override public void onStopTrackingTouch(SeekBar seekBar) { flushSliders(); }
-        });
+        parent.addView(
+                bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+        bar.setOnSeekBarChangeListener(
+                new SeekBar.OnSeekBarChangeListener() {
+                    @Override
+                    public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                        readout.setText(value(progress, suffix));
+                        if (onPreviewChange != null) onPreviewChange.accept(progress);
+                        if (!fromUser) return;
+                        pendingSliders.put(key, progress);
+                        main.removeCallbacks(saveSliders);
+                        // This also saves changes made by keyboard or accessibility services.
+                        main.postDelayed(saveSliders, 180);
+                    }
+
+                    @Override
+                    public void onStartTrackingTouch(SeekBar seekBar) {}
+
+                    @Override
+                    public void onStopTrackingTouch(SeekBar seekBar) {
+                        flushSliders();
+                    }
+                });
     }
 
     private void addManualColor(LinearLayout parent, int currentColor) {
@@ -207,7 +259,8 @@ public final class SettingsActivity extends Activity {
         notifySettingsChanged();
     }
 
-    @Override protected void onPause() {
+    @Override
+    protected void onPause() {
         flushSliders();
         super.onPause();
     }
@@ -225,8 +278,13 @@ public final class SettingsActivity extends Activity {
         return String.format(Locale.getDefault(), "%d%s", number, suffix);
     }
 
-    private void notifySettingsChanged() { getContentResolver().notifyChange(ConfigProvider.URI, null); }
-    private int dp(int value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+    private void notifySettingsChanged() {
+        getContentResolver().notifyChange(ConfigProvider.URI, null);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
 
     private LinearLayout column() {
         LinearLayout view = new LinearLayout(this);
@@ -261,8 +319,9 @@ public final class SettingsActivity extends Activity {
     }
 
     private void add(LinearLayout parent, View child, int top) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         params.topMargin = dp(top);
         parent.addView(child, params);
     }
