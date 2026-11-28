@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.yaap.musicenhancer.hooks;
 
+import android.annotation.SuppressLint;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -217,6 +218,8 @@ public final class EnhancerRuntime {
         lastRenderReason = reason;
         Log.i("YAAPMusicVisualizer", "Render: " + reason);
     }
+    // SystemUI view IDs are not known at compile time, so they are looked up by name.
+    @SuppressLint("DiscouragedApi")
     private int id(String name) {return context.getResources().getIdentifier(name,"id","com.android.systemui");}
     private boolean mount() {
         if(overlay!=null)return overlay.getParent()!=null && root.findViewById(id("scrim_behind"))==behind

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.yaap.musicenhancer.config;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -12,6 +13,7 @@ import android.view.View;
 import android.widget.FrameLayout;
 
 /** A built-in sample lets users adjust blur and dim without exposing the active album artwork. */
+@SuppressLint("ViewConstructor") // Created in code only, never inflated from XML.
 final class ArtworkPreview extends FrameLayout {
     private final ColorSample sample;
     private final View dimLayer;

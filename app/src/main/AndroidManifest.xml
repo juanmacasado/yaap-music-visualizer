@@ -1,12 +1,15 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <queries><package android:name="com.android.systemui" /></queries>
     <application android:label="YAAP Music Visualizer" android:theme="@style/Theme.YaapMusicVisualizer"
-        android:allowBackup="false" android:supportsRtl="true">
+        android:icon="@mipmap/ic_launcher" android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules" android:supportsRtl="true">
         <activity android:name=".config.SettingsActivity" android:exported="true">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
+        <!-- SystemUI must reach it; ConfigProvider checks the caller's UID and is read-only. -->
         <provider android:name=".config.ConfigProvider" android:authorities="dev.yaap.musicenhancer.config"
-            android:exported="true" android:grantUriPermissions="false" />
+            android:exported="true" android:grantUriPermissions="false" tools:ignore="ExportedContentProvider" />
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription" android:value="Lock screen album artwork and FFT for YAAP on OnePlus 12. Disabled by default." />
         <meta-data android:name="xposedminversion" android:value="82" />

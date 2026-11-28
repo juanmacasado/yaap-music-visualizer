@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Five spectrum bars inside the 66 dp safe zone of an adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#83E5CD" android:pathData="M28.5,72 V59.5 A3.5,3.5 0 0 1 35.5,59.5 V72 Z M39.5,72 V47.5 A3.5,3.5 0 0 1 46.5,47.5 V72 Z M50.5,72 V37.5 A3.5,3.5 0 0 1 57.5,37.5 V72 Z M61.5,72 V51.5 A3.5,3.5 0 0 1 68.5,51.5 V72 Z M72.5,72 V63.5 A3.5,3.5 0 0 1 79.5,63.5 V72 Z" />
+</vector>

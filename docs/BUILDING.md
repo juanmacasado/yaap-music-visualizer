@@ -1,36 +1,47 @@
 # Building
 
-The supported build path uses **JDK 21**, Python 3.11 or later, Android SDK Platform 36, Android Build Tools 36.0.0 and the [official Xposed API 82](https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar). The SDK script uses Xposed for compilation only and verifies the JAR's SHA-256.
+There are two build paths that produce the same app:
 
-From the repository root, with the SDK already installed:
+- **Gradle** for development: Android Studio, unit tests and Android lint.
+- **SDK script** (`scripts/build-sdk.sh`) for release APKs. It calls the SDK tools directly and produces byte-identical APKs from the same source and tools. CI checks this on every change.
+
+Both need **JDK 21** and Android SDK Platform 36 with Build Tools 36.0.0. The SDK script also needs Python 3.11 or later. The [Xposed API 82](https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar) is used for compilation only and is never packaged.
+
+## Development with Gradle
+
+Open the project in Android Studio, or run from the repository root:
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
+
+The debug APK is `app/build/outputs/apk/debug/app-debug.apk`. Gradle resolves the Xposed API from `api.xposed.info`. To use the checksum-verified JAR like CI, fetch it first and pass `-PxposedApiJar="$XPOSED_API_JAR"`:
+
+```bash
 mkdir -p build/deps
 curl -fsSL --proto '=https' \
   https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar \
   -o build/deps/api-82.jar
-export XPOSED_API_JAR="$PWD/build/deps/api-82.jar"
 sha256sum -c scripts/xposed-api-82.sha256
+export XPOSED_API_JAR="$PWD/build/deps/api-82.jar"
+```
 
+`bash scripts/check-local.sh` runs the same checks as the Gradle job in CI, plus the packaging check. Unit tests live in `app/src/test` and run on the JVM against Android stubs, so code that touches Android at class construction fails there.
+
+## Reproducible SDK build
+
+With `XPOSED_API_JAR` set as above and a debug key created once:
+
+```bash
 keytool -genkeypair -keystore build/debug.p12 -storetype PKCS12 \
   -storepass android -keypass android -alias androiddebugkey \
   -dname 'CN=YAAP Music Visualizer Debug' -keyalg RSA -keysize 2048 -validity 10000
 export YME_SIGNING_KEY="$PWD/build/debug.p12"
-
-bash scripts/check-local.sh
 bash scripts/build-sdk.sh "$PWD/build/sdk-debug"
 ```
 
-Create the debug key once, keep it private and reuse it for updates of your own debug builds. The last command requires a new output directory. The resulting APK is `build/sdk-debug/YAAP-Music-Visualizer.apk`. The build does not access a phone or start a Gradle daemon. CI verifies two builds with the same ephemeral key and tools, and checks that no Xposed implementation ships inside the APK.
-
-The optional Gradle project uses AGP 9.1.0 and Gradle 9.3.1 or newer:
-
-```bash
-ANDROID_HOME=/path/to/android-sdk gradle -PxposedApiJar="$XPOSED_API_JAR" :app:assembleDebug :app:lintDebug
-```
-
-CI checks the SDK build and JVM tests. Android lint requires the optional Gradle path.
+Keep the debug key private and reuse it for updates of your own debug builds. The command needs a new output directory and produces `build/sdk-debug/YAAP-Music-Visualizer.apk`. The script reads the application ID, SDK levels and version from `app/build.gradle`, so both paths stay in sync. CI builds twice with the same ephemeral key and compares the results, and checks that no Xposed implementation ships inside the APK.
 
 ## Release APKs
 

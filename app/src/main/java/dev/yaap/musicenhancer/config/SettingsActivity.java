@@ -141,7 +141,7 @@ public final class SettingsActivity extends Activity {
         row.setGravity(Gravity.CENTER_VERTICAL);
         TextView label = text(title, 15, PRIMARY);
         row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-        TextView readout = text(initial + suffix, 15, ACCENT);
+        TextView readout = text(value(initial, suffix), 15, ACCENT);
         readout.setTypeface(Typeface.MONOSPACE);
         row.addView(readout);
         add(parent, row, 14);
@@ -159,7 +159,7 @@ public final class SettingsActivity extends Activity {
         parent.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
-                readout.setText(progress + suffix);
+                readout.setText(value(progress, suffix));
                 if (onPreviewChange != null) onPreviewChange.accept(progress);
                 if (!fromUser) return;
                 pendingSliders.put(key, progress);
@@ -218,6 +218,11 @@ public final class SettingsActivity extends Activity {
         } catch (android.content.pm.PackageManager.NameNotFoundException e) {
             return "Unknown version";
         }
+    }
+
+    /** Formats a slider value with the user's locale, for example with its own digits. */
+    private static String value(int number, String suffix) {
+        return String.format(Locale.getDefault(), "%d%s", number, suffix);
     }
 
     private void notifySettingsChanged() { getContentResolver().notifyChange(ConfigProvider.URI, null); }

@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package dev.yaap.musicenhancer.core;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import java.util.Map;
+import org.junit.Test;
+
+public final class OptionsTest {
+    @Test
+    public void bothEffectsDefaultOff() {
+        Options defaults = new Options(Map.of());
+        assertFalse(defaults.art);
+        assertFalse(defaults.pulse);
+    }
+
+    @Test
+    public void valuesAreClampedToTheirRanges() {
+        Options bounded = new Options(Map.of("art", true, "blur", 999, "dim", -1, "bars", 999,
+                "gainPercent", Integer.MAX_VALUE, "fps", 0, "color", 0x00334455));
+        assertTrue(bounded.art);
+        assertEquals(100, bounded.blur);
+        assertEquals(0, bounded.dim);
+        assertEquals(96, bounded.bars);
+        assertEquals(4f, bounded.gain, 0f);
+        assertEquals(10, bounded.fps);
+        assertEquals("manual color is opaque", 0xff334455, bounded.color);
+    }
+
+    @Test
+    public void invalidTypesKeepSafeDefaults() {
+        Options malformed = new Options(Map.of("art", "true", "pulse", 1, "bars", "32", "dim", Float.NaN));
+        assertFalse(malformed.art);
+        assertFalse(malformed.pulse);
+        assertEquals(32, malformed.bars);
+        assertEquals(45, malformed.dim);
+    }
+}
