@@ -30,8 +30,24 @@ The optional Gradle project uses AGP 9.1.0 and Gradle 9.3.1 or newer:
 ANDROID_HOME=/path/to/android-sdk gradle -PxposedApiJar="$XPOSED_API_JAR" :app:assembleDebug :app:lintDebug
 ```
 
-To make a signed production APK in a future release, use `:app:assembleRelease` and sign the output with a dedicated release key. Private keys and passwords belong outside Git. The initial public prerelease ships source. CI checks the SDK build and JVM tests. Android lint requires the optional Gradle path.
+CI checks the SDK build and JVM tests. Android lint requires the optional Gradle path.
 
-## Source prereleases
+## Release APKs
 
-Add reviewed English notes in `docs/releases/<tag>.md`, pass the **Verify** workflow on `main`, then push an annotated alpha or beta tag for that commit. Run **Publish source prerelease** on `main` with the existing tag. GitHub Actions authors the prerelease and GitHub provides the source archives. The workflow does not need signing keys.
+Build an aligned, non-debuggable APK by running `YME_BUILD_TYPE=release bash scripts/build-sdk.sh "$PWD/build/sdk-release"`. For an older tag without release mode, use the current SDK build script in an extracted copy of that tag. Sign the unsigned APK locally with the project release key and its signing lineage. Keep the key and its password outside Git and CI.
+
+```bash
+tag=v0.3.0-alpha.1
+apk="build/YAAP-Music-Visualizer-${tag#v}.apk"
+"$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
+  --ks "$RELEASE_KEYSTORE" --ks-key-alias yaap-music-visualizer \
+  --ks-pass "file:$RELEASE_PASSWORD_FILE" --lineage "$RELEASE_LINEAGE" \
+  --rotation-min-sdk-version 28 --v1-signing-enabled false --v2-signing-enabled false \
+  --v3-signing-enabled true --v4-signing-enabled false \
+  --out "$apk" build/sdk-release/YAAP-Music-Visualizer-unsigned.apk
+bash scripts/check-release-apk.sh "$apk" "$tag"
+```
+
+APK signature scheme v3 supports the complete device support range, which starts at Android 15.
+
+Add reviewed English notes in `docs/releases/<tag>.md`, pass **Verify** on `main` and push an annotated alpha or beta tag for the source commit. Stage the base64-encoded signed APK as two temporary `release-assets` environment secrets named `APK_PART_1` and `APK_PART_2`, in that order. Keep each part at or below 48 KiB, with no line breaks. Run **Publish signed APK** on `main` with the tag and APK SHA-256. After it succeeds, remove the temporary secrets. The workflow verifies the APK and publishes it with `SHA256SUMS`.

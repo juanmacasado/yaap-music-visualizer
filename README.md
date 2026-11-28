@@ -18,11 +18,11 @@ Other ROMs and devices are outside the support scope. The module checks for the 
 
 ## Getting started
 
-1. Build a debug APK using [Build instructions](docs/BUILDING.md). The first prerelease distributes source. Debug keys generated on different machines will have different signatures.
-2. Install the APK and set the module's scope to **SystemUI** (`com.android.systemui`) in Vector or your compatible framework. Follow the framework's instructions to reload SystemUI.
+1. Download the signed `YAAP-Music-Visualizer-<version>.apk` from [GitHub Releases](../../releases). Each release includes the APK's SHA-256 checksum.
+2. Open the APK on the phone. Set the module's scope to **SystemUI** (`com.android.systemui`) in Vector or your compatible framework. Follow the framework's instructions to reload SystemUI.
 3. With both effects off, check that PIN and fingerprint unlock work. Enable **Full-screen album artwork** first and test with local playback. Test **Audio visualizer** separately.
 
-The Android application ID remains `dev.yaap.musicenhancer` to preserve settings when a build uses the same signing key as an earlier version. Android requires matching signatures for in-place updates.
+The Android application ID remains `dev.yaap.musicenhancer`. The release certificate's signing lineage supports an in-place update from the original `0.2.9-dev` build. Android requires a compatible signing certificate, so independently signed builds may require reinstalling and reconfiguring the module.
 
 Album artwork depends on what the player publishes to Android. Pulse requires a route that exposes FFT through Android's `Visualizer`. Direct, offload, USB and Bluetooth routes can behave differently. [Test coverage](docs/COMPATIBILITY.md#runtime-checklist) explains what has been verified.
 

@@ -50,3 +50,4 @@ jobs:
           bash scripts/build-sdk.sh "$RUNNER_TEMP/build-a"
           bash scripts/build-sdk.sh "$RUNNER_TEMP/build-b"
           cmp "$RUNNER_TEMP/build-a/YAAP-Music-Visualizer.apk" "$RUNNER_TEMP/build-b/YAAP-Music-Visualizer.apk"
+          YME_BUILD_TYPE=release bash scripts/build-sdk.sh "$RUNNER_TEMP/build-release"
