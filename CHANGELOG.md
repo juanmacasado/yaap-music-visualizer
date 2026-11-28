@@ -4,6 +4,8 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 
 ## Unreleased
 
+## 0.3.0-alpha.3 – 2026-11-28
+
 ### Changed
 
 - The package ID is now `io.github.juanmacasado.musicvisualizer`. Disable and uninstall `dev.yaap.musicenhancer` (0.3.0-alpha.2 and earlier) before installing.
