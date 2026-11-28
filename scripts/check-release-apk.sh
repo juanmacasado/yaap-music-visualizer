@@ -15,7 +15,7 @@ grep -Fx 'Number of signers: 1' <<< "$certs"
 "$tools_dir/zipalign" -c 4 "$apk"
 badging=$("$tools_dir/aapt2" dump badging "$apk")
 package_line=$(sed -n '/^package: /p' <<< "$badging")
-[[ "$package_line" == "package: name='dev.yaap.musicenhancer' "* ]]
+[[ "$package_line" == "package: name='io.github.juanmacasado.musicvisualizer' "* ]]
 [[ "$package_line" == *" versionName='${tag#v}' "* ]]
 grep -Fx "application-label:'YAAP Music Visualizer'" <<< "$badging"
 if grep -q '^application-debuggable' <<< "$badging"; then

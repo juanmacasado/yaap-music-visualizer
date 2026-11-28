@@ -8,7 +8,7 @@
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
         <!-- SystemUI must reach it; ConfigProvider checks the caller's UID and is read-only. -->
-        <provider android:name=".config.ConfigProvider" android:authorities="dev.yaap.musicenhancer.config"
+        <provider android:name=".config.ConfigProvider" android:authorities="io.github.juanmacasado.musicvisualizer.config"
             android:exported="true" android:grantUriPermissions="false" tools:ignore="ExportedContentProvider" />
         <meta-data android:name="xposedmodule" android:value="true" />
         <meta-data android:name="xposeddescription" android:value="Lock screen album artwork and FFT for YAAP on OnePlus 12. Disabled by default." />

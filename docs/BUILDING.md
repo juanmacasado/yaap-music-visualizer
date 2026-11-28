@@ -45,7 +45,7 @@ Keep the debug key private and reuse it for updates of your own debug builds. Th
 
 ## Release APKs
 
-Releases are signed locally. The release key, its password and the signing lineage stay outside Git and CI. CI checks the signed APK against the tagged source before anything becomes public.
+Releases are signed locally. The release key and its password stay outside Git and CI. CI checks the signed APK against the tagged source before anything becomes public.
 
 1. Add reviewed English notes in `docs/releases/<tag>.md`, pass **Verify** on `main` and push an annotated alpha or beta tag for that commit.
 2. Get the unsigned APK for the tag commit. Each **Verify** run on `main` keeps it for 30 days as the `YAAP-Music-Visualizer-unsigned-<commit>` artifact. You can also build it with `YME_BUILD_TYPE=release bash scripts/build-sdk.sh "$PWD/build/sdk-release"`.
@@ -58,8 +58,7 @@ gh run download -n "YAAP-Music-Visualizer-unsigned-$commit" -D build/ci-release
 apk="build/YAAP-Music-Visualizer-${tag#v}.apk"
 "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign \
   --ks "$RELEASE_KEYSTORE" --ks-key-alias yaap-music-visualizer \
-  --ks-pass "file:$RELEASE_PASSWORD_FILE" --lineage "$RELEASE_LINEAGE" \
-  --rotation-min-sdk-version 28 --v1-signing-enabled false --v2-signing-enabled false \
+  --ks-pass "file:$RELEASE_PASSWORD_FILE" --v1-signing-enabled false --v2-signing-enabled false \
   --v3-signing-enabled true --v4-signing-enabled false \
   --out "$apk" build/ci-release/YAAP-Music-Visualizer-unsigned.apk
 bash scripts/check-release-apk.sh "$apk" "$tag"

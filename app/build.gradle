@@ -3,11 +3,11 @@ plugins { id 'com.android.application' }
 
 // scripts/build-sdk.sh reads the literal values below; keep each on its own line.
 android {
-    namespace 'dev.yaap.musicenhancer'
+    namespace 'io.github.juanmacasado.musicvisualizer'
     compileSdk 36
     buildToolsVersion '36.0.0'
     defaultConfig {
-        applicationId 'dev.yaap.musicenhancer'
+        applicationId 'io.github.juanmacasado.musicvisualizer'
         minSdk 35
         targetSdk 36
         versionCode 301
