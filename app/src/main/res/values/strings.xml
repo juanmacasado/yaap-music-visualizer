@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">YAAP Music Visualizer</string>
+    <string name="settings_subtitle">Album artwork and audio visualizer on the lock screen</string>
+    <string name="unsupported_device">Preview only. This module requires YAAP on OnePlus 12.</string>
+
+    <string name="section_artwork">Album artwork</string>
+    <string name="artwork_toggle">Full-screen album artwork</string>
+    <string name="artwork_privacy_note">Hidden when the lock screen hides notifications or media.</string>
+    <string name="preview">Preview</string>
+    <string name="blur">Blur</string>
+    <string name="dimming">Dimming</string>
+
+    <string name="section_pulse">Pulse</string>
+    <string name="pulse_toggle">Audio visualizer</string>
+    <string name="album_colors">Match album colors</string>
+    <string name="prefer_player_session">Prefer player audio session (experimental)</string>
+    <string name="bars">Bars</string>
+    <string name="maximum_height">Maximum height</string>
+    <string name="bottom_offset">Bottom offset</string>
+    <string name="bar_spacing">Bar spacing</string>
+    <string name="corner_radius">Corner radius</string>
+    <string name="updates_per_second">Updates per second</string>
+    <string name="visual_gain">Visual gain</string>
+    <string name="custom_color">Custom color (#RRGGBB)</string>
+    <string name="save_color">Save color</string>
+    <string name="color_error">Use #RRGGBB</string>
+
+    <string name="section_playback">Playback</string>
+    <string name="poweramp_only">Show only for Poweramp</string>
+    <string name="disable_effects">Disable both effects</string>
+    <string name="footer_hint">Effects appear when music is playing and the lock screen is awake. Enable the module for SystemUI in Vector.</string>
+    <string name="version_line">%1$s · OnePlus 12</string>
+    <string name="unknown_version">Unknown version</string>
+
+    <!-- Slider readouts. -->
+    <string name="value_plain">%1$d</string>
+    <string name="value_percent">%1$d %%</string>
+    <string name="value_dp">%1$d dp</string>
+</resources>

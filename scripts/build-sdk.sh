@@ -37,14 +37,9 @@ android_jar=$sdk_dir/platforms/android-${settings[1]}/android.jar
 [[ -f "$android_jar" && -f "$api_jar" ]]
 [[ $(sha256sum "$api_jar" | cut -d ' ' -f 1) == f48c635f1c7469fdec0e00ad2ea0b7a6b2f5b55065784a35b7ca3a84615e8e25 ]]
 mkdir -- "$build_dir"
-mkdir -- "$build_dir/classes" "$build_dir/dex"
+mkdir -- "$build_dir/classes" "$build_dir/dex" "$build_dir/gen"
 
-mapfile -d '' -t sources < <(find app/src/main/java -name '*.java' -print0 | sort -z)
-javac --release 17 -Xlint:all -Werror -cp "$android_jar:$api_jar" -d "$build_dir/classes" "${sources[@]}"
-mapfile -d '' -t bytecode < <(find "$build_dir/classes" -name '*.class' -print0 | sort -z)
-"$tools_dir/d8" "--$build_type" --min-api "${settings[3]}" --lib "$android_jar" --classpath "$api_jar" \
-    --output "$build_dir/dex" "${bytecode[@]}"
-
+# Resources first: aapt2 generates R.java for the Java sources.
 python3 - "$build_dir/AndroidManifest.xml" "${settings[0]}" <<'PY'
 import sys
 from pathlib import Path
@@ -55,7 +50,13 @@ PY
 "$tools_dir/aapt2" link -I "$android_jar" --manifest "$build_dir/AndroidManifest.xml" \
     --min-sdk-version "${settings[3]}" --target-sdk-version "${settings[4]}" \
     --version-code "${settings[5]}" --version-name "${settings[6]}" "${aapt_flags[@]}" \
-    -A app/src/main/assets -o "$build_dir/resources.apk" "$build_dir/resources.zip"
+    -A app/src/main/assets --java "$build_dir/gen" -o "$build_dir/resources.apk" "$build_dir/resources.zip"
+
+mapfile -d '' -t sources < <(find app/src/main/java "$build_dir/gen" -name '*.java' -print0 | sort -z)
+javac --release 17 -Xlint:all -Werror -cp "$android_jar:$api_jar" -d "$build_dir/classes" "${sources[@]}"
+mapfile -d '' -t bytecode < <(find "$build_dir/classes" -name '*.class' -print0 | sort -z)
+"$tools_dir/d8" "--$build_type" --min-api "${settings[3]}" --lib "$android_jar" --classpath "$api_jar" \
+    --output "$build_dir/dex" "${bytecode[@]}"
 python3 - "$build_dir" <<'PY'
 import sys
 from pathlib import Path
