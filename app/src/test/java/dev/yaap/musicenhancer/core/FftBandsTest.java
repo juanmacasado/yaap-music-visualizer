@@ -16,7 +16,8 @@ public final class FftBandsTest {
     }
 
     private static void assertNormalized(float[] bands) {
-        for (float value : bands) assertTrue(value + " out of range", Float.isFinite(value) && value >= 0 && value <= 1);
+        for (float value : bands)
+            assertTrue(value + " out of range", Float.isFinite(value) && value >= 0 && value <= 1);
     }
 
     @Test
@@ -47,7 +48,10 @@ public final class FftBandsTest {
         positive[47] = 40;
         negative[46] = -80;
         negative[47] = -40;
-        assertArrayEquals(FftBands.compute(positive, 48000000, 32, 1), FftBands.compute(negative, 48000000, 32, 1), 0f);
+        assertArrayEquals(
+                FftBands.compute(positive, 48000000, 32, 1),
+                FftBands.compute(negative, 48000000, 32, 1),
+                0f);
     }
 
     @Test
@@ -84,7 +88,8 @@ public final class FftBandsTest {
                 assertEquals(count + 1, edges.length);
                 assertTrue("skips DC and Nyquist", edges[0] >= 1 && edges[count] <= 512);
                 for (int i = 0; i < count; i++) {
-                    assertTrue("band " + i + " of " + count + " at " + rate, edges[i] < edges[i + 1]);
+                    assertTrue(
+                            "band " + i + " of " + count + " at " + rate, edges[i] < edges[i + 1]);
                 }
             }
         }

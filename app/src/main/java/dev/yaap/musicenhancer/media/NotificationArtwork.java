@@ -15,10 +15,12 @@ import java.util.Map;
 public final class NotificationArtwork {
     private NotificationArtwork() {}
 
-    public static Icon find(Object manager, MediaController controller, String player, MediaMetadata metadata) {
+    public static Icon find(
+            Object manager, MediaController controller, String player, MediaMetadata metadata) {
         if (manager == null || controller == null || metadata == null) return null;
         CharSequence title = metadata.getText(MediaMetadata.METADATA_KEY_TITLE);
-        if (title == null || title.length() == 0) title = metadata.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
+        if (title == null || title.length() == 0)
+            title = metadata.getText(MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
         if (title == null || title.length() == 0) return null;
         try {
             Object key = Reflect.get(manager, "mMediaNotificationKey");
@@ -26,28 +28,44 @@ public final class NotificationArtwork {
             MediaSession.Token token = controller.getSessionToken();
             Object collection = Reflect.get(manager, "mNotifCollection");
             Object entry = fromMap(Reflect.get(collection, "mNotificationSet"), key);
-            if (entry == null || !(Reflect.get(entry, "mSbn") instanceof StatusBarNotification status)) return null;
-            if (!Process.myUserHandle().equals(status.getUser()) || !player.equals(status.getPackageName())) return null;
+            if (entry == null
+                    || !(Reflect.get(entry, "mSbn") instanceof StatusBarNotification status))
+                return null;
+            if (!Process.myUserHandle().equals(status.getUser())
+                    || !player.equals(status.getPackageName())) return null;
             Notification notification = status.getNotification();
-            if (notification.visibility == Notification.VISIBILITY_SECRET || notification.extras == null) return null;
-            if (!token.equals(notification.extras.getParcelable(Notification.EXTRA_MEDIA_SESSION, MediaSession.Token.class))) return null;
+            if (notification.visibility == Notification.VISIBILITY_SECRET
+                    || notification.extras == null) return null;
+            if (!token.equals(
+                    notification.extras.getParcelable(
+                            Notification.EXTRA_MEDIA_SESSION, MediaSession.Token.class)))
+                return null;
 
             // YAAP has already resolved and sized optional artwork for its own media card.
             Icon mediaArtwork = fromMediaData(manager, key, token, player, title);
             if (mediaArtwork != null) return mediaArtwork;
             return sameTitle(title, notification.extras.getCharSequence(Notification.EXTRA_TITLE))
-                    ? notification.getLargeIcon() : null;
+                    ? notification.getLargeIcon()
+                    : null;
         } catch (ReflectiveOperationException | RuntimeException e) {
             return null;
         }
     }
 
-    private static Icon fromMediaData(Object manager, Object key, MediaSession.Token token, String player, CharSequence title) {
+    private static Icon fromMediaData(
+            Object manager,
+            Object key,
+            MediaSession.Token token,
+            String player,
+            CharSequence title) {
         try {
             Object pipeline = Reflect.get(manager, "mMediaDataManager");
             Object data = fromMap(Reflect.get(pipeline, "mediaEntries"), key);
-            if (data == null || Reflect.integer(data, "userId") != 0 || !player.equals(Reflect.get(data, "packageName"))
-                    || !token.equals(Reflect.get(data, "token")) || !sameTitle(title, Reflect.get(data, "song"))) return null;
+            if (data == null
+                    || Reflect.integer(data, "userId") != 0
+                    || !player.equals(Reflect.get(data, "packageName"))
+                    || !token.equals(Reflect.get(data, "token"))
+                    || !sameTitle(title, Reflect.get(data, "song"))) return null;
             Object icon = Reflect.get(data, "artwork");
             return icon instanceof Icon ? (Icon) icon : null;
         } catch (ReflectiveOperationException | RuntimeException e) {
