@@ -1,0 +1,12 @@
+YAAP Music Visualizer
+Copyright 2026 YAAP Music Visualizer contributors
+
+The original module source in this repository is distributed under GPL-3.0-only.
+The earlier development version of this source was licensed under Apache-2.0.
+Its attribution is retained below and its license is in LICENSES/Apache-2.0.txt.
+
+Copyright 2026 YAAP Music Enhancer contributors
+
+YAAP, Android, Vector, NeoZygisk and Poweramp are separate upstream projects.
+This repository does not include their APKs, source trees or signing keys.
+The Xposed API is a compile-time dependency only.

@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-3.0-only
+plugins { id 'com.android.application' }
+android {
+    namespace 'dev.yaap.musicenhancer'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+    defaultConfig {
+        applicationId 'dev.yaap.musicenhancer'
+        minSdk 35
+        targetSdk 36
+        versionCode 300
+        versionName '0.3.0-alpha.1'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes { release { minifyEnabled false } }
+}
+dependencies {
+    if (providers.gradleProperty('xposedApiJar').isPresent()) {
+        compileOnly files(providers.gradleProperty('xposedApiJar').get())
+    } else {
+        compileOnly 'de.robv.android.xposed:api:82'
+    }
+}

@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a functional issue on YAAP for OnePlus 12.
+body:
+  - type: markdown
+    attributes:
+      value: Keep logs short and remove device serials, personal details and media titles. Use private vulnerability reporting for security issues.
+  - type: input
+    id: module
+    attributes:
+      label: Module version
+    validations:
+      required: true
+  - type: input
+    id: rom
+    attributes:
+      label: YAAP Android version and build date
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Steps, expected behavior and actual behavior
+    validations:
+      required: true
