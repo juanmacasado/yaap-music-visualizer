@@ -65,7 +65,10 @@ params = 'biometrics.shared.model.UdfpsOverlayParams'
 older = {'isOnOrGoingToDream': 36, 'isAnimatingGoneToAod': 37,
          'isAnimatingSurfaceBehind': 37, 'launchingActivityFromWidget': 37}
 source = (root / 'app/src/main/java/dev/yaap/musicenhancer/hooks/EnhancerRuntime.java').read_text()
-blockers = re.findall(r'"([A-Za-z]+)"', source.split('BLOCKERS={', 1)[1].split('};', 1)[0])
+declaration = re.search(r'BLOCKERS\s*=\s*\{(.*?)\};', source, re.DOTALL)
+if declaration is None:
+    raise SystemExit('BLOCKERS not found in EnhancerRuntime.java')
+blockers = re.findall(r'"([A-Za-z]+)"', declaration.group(1))
 field(state, 'keyguardShowing', 'Z')
 field(state, 'statusBarState', 'I')
 for name in blockers:

@@ -40,7 +40,8 @@ final class ArtworkPreview extends FrameLayout {
         dimLayer.setAlpha(value / 100f);
     }
 
-    @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+    @Override
+    protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
         super.onSizeChanged(width, height, oldWidth, oldHeight);
         applyBlur();
     }
@@ -48,22 +49,35 @@ final class ArtworkPreview extends FrameLayout {
     private void applyBlur() {
         float displayWidth = Math.max(getWidth(), getResources().getDisplayMetrics().widthPixels);
         float radius = displayWidth > 0 ? blur * getWidth() / displayWidth : 0f;
-        sample.setRenderEffect(radius > 0f
-                ? RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP) : null);
+        sample.setRenderEffect(
+                radius > 0f
+                        ? RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP)
+                        : null);
     }
 
     private static final class ColorSample extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private Shader gradient;
 
-        ColorSample(Context context) { super(context); }
-
-        @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
-            gradient = new LinearGradient(0, height, width, 0,
-                    new int[]{0xff123244, 0xff33736d, 0xff171c37}, null, Shader.TileMode.CLAMP);
+        ColorSample(Context context) {
+            super(context);
         }
 
-        @Override protected void onDraw(Canvas canvas) {
+        @Override
+        protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+            gradient =
+                    new LinearGradient(
+                            0,
+                            height,
+                            width,
+                            0,
+                            new int[] {0xff123244, 0xff33736d, 0xff171c37},
+                            null,
+                            Shader.TileMode.CLAMP);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
             float width = getWidth();
             float height = getHeight();
             paint.setShader(gradient);

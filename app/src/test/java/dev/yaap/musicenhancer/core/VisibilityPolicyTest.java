@@ -13,7 +13,8 @@ public final class VisibilityPolicyTest {
     @Test
     public void preparesOnlyEnabledEffectsForThePrimaryUser() {
         assertFalse(VisibilityPolicy.mayPrepare(new Options(Map.of()), true, false));
-        assertFalse("malformed config stays passive",
+        assertFalse(
+                "malformed config stays passive",
                 VisibilityPolicy.mayPrepare(new Options(Map.of("art", "true")), true, false));
         assertTrue(VisibilityPolicy.mayPrepare(ART, true, false));
         assertTrue(VisibilityPolicy.mayPrepare(new Options(Map.of("pulse", true)), true, false));
@@ -23,12 +24,24 @@ public final class VisibilityPolicyTest {
 
     @Test
     public void sensorBoundsMustMatchTheDisplay() {
-        assertTrue(VisibilityPolicy.validSensorBounds(0, 1440, 3168, 1440, 3168, 610, 2243, 830, 2463));
-        assertFalse("rotated", VisibilityPolicy.validSensorBounds(1, 1440, 3168, 1440, 3168, 610, 2243, 830, 2463));
-        assertFalse("resolution changed",
-                VisibilityPolicy.validSensorBounds(0, 1440, 3168, 1080, 2376, 610, 2243, 830, 2463));
-        assertFalse("empty", VisibilityPolicy.validSensorBounds(0, 1440, 3168, 1440, 3168, 610, 2243, 610, 2463));
-        assertFalse("outside display",
-                VisibilityPolicy.validSensorBounds(0, 1440, 3168, 1440, 3168, 610, 2243, 1441, 2463));
+        assertTrue(
+                VisibilityPolicy.validSensorBounds(
+                        0, 1440, 3168, 1440, 3168, 610, 2243, 830, 2463));
+        assertFalse(
+                "rotated",
+                VisibilityPolicy.validSensorBounds(
+                        1, 1440, 3168, 1440, 3168, 610, 2243, 830, 2463));
+        assertFalse(
+                "resolution changed",
+                VisibilityPolicy.validSensorBounds(
+                        0, 1440, 3168, 1080, 2376, 610, 2243, 830, 2463));
+        assertFalse(
+                "empty",
+                VisibilityPolicy.validSensorBounds(
+                        0, 1440, 3168, 1440, 3168, 610, 2243, 610, 2463));
+        assertFalse(
+                "outside display",
+                VisibilityPolicy.validSensorBounds(
+                        0, 1440, 3168, 1440, 3168, 610, 2243, 1441, 2463));
     }
 }

@@ -4,14 +4,16 @@ package dev.yaap.musicenhancer.core;
 /** Android Visualizer packed signed FFT: [DC, Nyquist, Re1, Im1, ...]. */
 public final class FftBands {
     private static final double LOW_HZ = 40.0, HIGH_HZ = 16000.0;
-    private static final double FULL_SCALE = 181.01933598; // |(-128, 127)|, the largest packed magnitude
+    private static final double FULL_SCALE =
+            181.01933598; // |(-128, 127)|, the largest packed magnitude
     private static final double FLOOR_DB = 48.0;
+
     private FftBands() {}
 
     /**
-     * Log-spaced bin edges for {@code count} bands; band {@code i} reads bins
-     * {@code [edges[i], edges[i + 1])}. Bands never share a bin, and each band gets at least one bin
-     * while the frame has enough of them, so low bars never repeat their neighbour.
+     * Log-spaced bin edges for {@code count} bands; band {@code i} reads bins {@code [edges[i],
+     * edges[i + 1])}. Bands never share a bin, and each band gets at least one bin while the frame
+     * has enough of them, so low bars never repeat their neighbour.
      *
      * @return {@code count + 1} non-decreasing edges, or {@code null} if the frame cannot be mapped
      */
@@ -41,7 +43,8 @@ public final class FftBands {
     /** Uses edges from {@link #edges}; a frame too short for them yields silence. */
     public static float[] compute(byte[] fft, int[] edges, float gain) {
         float[] result = new float[edges.length - 1];
-        if (fft == null || (fft.length & 1) != 0 || edges[edges.length - 1] > fft.length / 2) return result;
+        if (fft == null || (fft.length & 1) != 0 || edges[edges.length - 1] > fft.length / 2)
+            return result;
         if (!Float.isFinite(gain)) gain = 1f;
         gain = Math.max(.25f, Math.min(4f, gain));
         for (int band = 0; band < result.length; band++) {

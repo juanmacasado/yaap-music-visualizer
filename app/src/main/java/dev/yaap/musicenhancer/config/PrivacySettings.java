@@ -15,8 +15,8 @@ final class PrivacySettings {
     private static final String SHOW_MEDIA_CONTROLS = "media_controls_lock_screen";
 
     static final Uri[] URIS = {
-            Settings.Secure.getUriFor(SHOW_NOTIFICATIONS),
-            Settings.Secure.getUriFor(SHOW_MEDIA_CONTROLS),
+        Settings.Secure.getUriFor(SHOW_NOTIFICATIONS),
+        Settings.Secure.getUriFor(SHOW_MEDIA_CONTROLS),
     };
 
     private PrivacySettings() {}
@@ -30,7 +30,8 @@ final class PrivacySettings {
                     Settings.Secure.getInt(resolver, SHOW_NOTIFICATIONS, 1) != 0,
                     Settings.Secure.getInt(resolver, SHOW_MEDIA_CONTROLS, 1) != 0,
                     (disabled & DevicePolicyManager.KEYGUARD_DISABLE_SECURE_NOTIFICATIONS) != 0,
-                    (disabled & DevicePolicyManager.KEYGUARD_DISABLE_UNREDACTED_NOTIFICATIONS) != 0);
+                    (disabled & DevicePolicyManager.KEYGUARD_DISABLE_UNREDACTED_NOTIFICATIONS)
+                            != 0);
         } catch (RuntimeException e) {
             return LockscreenPrivacy.HIDDEN;
         }

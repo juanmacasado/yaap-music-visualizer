@@ -15,22 +15,40 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class ConfigClient {
-    public interface Listener {void onOptions(Options options, boolean primaryUser, LockscreenPrivacy privacy);}
+    public interface Listener {
+        void onOptions(Options options, boolean primaryUser, LockscreenPrivacy privacy);
+    }
+
     private final Context context;
     private final Handler main;
     private final Listener listener;
-    private final ExecutorService worker=Executors.newSingleThreadExecutor(r->{Thread t=new Thread(r,"YME-config");t.setDaemon(true);return t;});
+    private final ExecutorService worker =
+            Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "YME-config");
+                t.setDaemon(true);
+                return t;
+            });
     private final ContentObserver observer;
     private final Runnable reload;
-    private boolean closed,registered;
+    private boolean closed, registered;
     private long generation;
-    public ConfigClient(Context context,Handler main,Listener listener) {
-        this.context=context;this.main=main;this.listener=listener;
-        reload=this::load;
-        observer=new ContentObserver(main) {@Override public void onChange(boolean self) {request();}};
+
+    public ConfigClient(Context context, Handler main, Listener listener) {
+        this.context = context;
+        this.main = main;
+        this.listener = listener;
+        reload = this::load;
+        observer =
+                new ContentObserver(main) {
+                    @Override
+                    public void onChange(boolean self) {
+                        request();
+                    }
+                };
         worker.execute(() -> {
             try {
-                context.getContentResolver().registerContentObserver(ConfigProvider.URI, false, observer);
+                context.getContentResolver()
+                        .registerContentObserver(ConfigProvider.URI, false, observer);
                 registered = true;
                 for (Uri setting : PrivacySettings.URIS) {
                     context.getContentResolver().registerContentObserver(setting, false, observer);
@@ -41,38 +59,63 @@ public final class ConfigClient {
         });
         request();
     }
-    public void request() {if(!closed) {generation++;main.removeCallbacks(reload);main.postDelayed(reload,150);}}
-    @SuppressWarnings("deprecation") // Primitive-only Bundle values supplied by our read-only provider.
+
+    public void request() {
+        if (!closed) {
+            generation++;
+            main.removeCallbacks(reload);
+            main.postDelayed(reload, 150);
+        }
+    }
+
+    @SuppressWarnings(
+            "deprecation") // Primitive-only Bundle values supplied by our read-only provider.
     private void load() {
-        if(closed)return;long token=generation;
-        worker.execute(()->{
-            Map<String,Object> map=new HashMap<>();
+        if (closed) return;
+        long token = generation;
+        worker.execute(() -> {
+            Map<String, Object> map = new HashMap<>();
             try {
-                Bundle bundle=context.getContentResolver().call(ConfigProvider.URI,"snapshot",null,null);
-                if(bundle!=null)for(String key:bundle.keySet())map.put(key,bundle.get(key));
-            } catch(RuntimeException e) {Log.w("YAAPMusicVisualizer","Config unavailable; functions disabled");}
-            Options snapshot=new Options(map);
+                Bundle bundle =
+                        context.getContentResolver()
+                                .call(ConfigProvider.URI, "snapshot", null, null);
+                if (bundle != null)
+                    for (String key : bundle.keySet()) map.put(key, bundle.get(key));
+            } catch (RuntimeException e) {
+                Log.w("YAAPMusicVisualizer", "Config unavailable; functions disabled");
+            }
+            Options snapshot = new Options(map);
             boolean primary = currentUserIsPrimary();
             LockscreenPrivacy privacy = PrivacySettings.read(context);
-            main.post(()->{if(!closed && generation==token)listener.onOptions(snapshot, primary, privacy);});
+            main.post(() -> {
+                if (!closed && generation == token) listener.onOptions(snapshot, primary, privacy);
+            });
         });
     }
+
     private static boolean currentUserIsPrimary() {
         try {
-            Object user = Class.forName("android.app.ActivityManager")
-                    .getDeclaredMethod("getCurrentUser").invoke(null);
+            Object user =
+                    Class.forName("android.app.ActivityManager")
+                            .getDeclaredMethod("getCurrentUser")
+                            .invoke(null);
             return Integer.valueOf(0).equals(user);
         } catch (ReflectiveOperationException | RuntimeException e) {
             return false;
         }
     }
+
     public void close() {
         if (closed) return;
-        closed=true;generation++;main.removeCallbacks(reload);
+        closed = true;
+        generation++;
+        main.removeCallbacks(reload);
         worker.execute(() -> {
-            if (registered) try {
-                context.getContentResolver().unregisterContentObserver(observer);
-            } catch (RuntimeException ignored) {}
+            if (registered)
+                try {
+                    context.getContentResolver().unregisterContentObserver(observer);
+                } catch (RuntimeException ignored) {
+                }
         });
         worker.shutdown();
     }

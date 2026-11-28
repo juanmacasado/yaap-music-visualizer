@@ -27,7 +27,7 @@ sha256sum -c scripts/xposed-api-82.sha256
 export XPOSED_API_JAR="$PWD/build/deps/api-82.jar"
 ```
 
-`bash scripts/check-local.sh` runs the same checks as the Gradle job in CI, plus the packaging check. Unit tests live in `app/src/test` and run on the JVM against Android stubs, so code that touches Android at class construction fails there.
+`./gradlew spotlessApply` formats Java with google-java-format (AOSP style) and tidies the other text files. `bash scripts/check-local.sh` runs the same checks as the Gradle job in CI, including the format check, plus the packaging check. Unit tests live in `app/src/test` and run on the JVM against Android stubs, so code that touches Android at class construction fails there.
 
 ## Reproducible SDK build
 

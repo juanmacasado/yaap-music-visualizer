@@ -9,5 +9,5 @@ if [[ -n ${XPOSED_API_JAR:-} ]]; then
     [[ -f "$XPOSED_API_JAR" ]]
     gradle_args+=("-PxposedApiJar=$XPOSED_API_JAR")
 fi
-./gradlew "${gradle_args[@]}" :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+./gradlew "${gradle_args[@]}" spotlessCheck :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 python3 scripts/check-packaging.py
