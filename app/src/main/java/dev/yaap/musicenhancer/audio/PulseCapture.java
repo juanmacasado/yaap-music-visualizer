@@ -12,10 +12,16 @@ import android.os.SystemClock;
 import android.util.Log;
 import dev.yaap.musicenhancer.core.FftBands;
 import dev.yaap.musicenhancer.core.Options;
+import dev.yaap.musicenhancer.core.RetryGate;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Session 0 output FFT, never microphone PCM. All native calls are serialized on one looper. */
+/**
+ * Session 0 output FFT, never microphone PCM. All native calls are serialized on one looper.
+ *
+ * <p>{@link #stop} pauses capture and keeps this object, including the retry delay after a failure.
+ * {@link #close} releases the thread and the audio observer.
+ */
 public final class PulseCapture {
     public interface Listener {void onBands(float[] bands);}
     private final Handler main;
@@ -36,9 +42,11 @@ public final class PulseCapture {
     private Visualizer visualizer; // audio looper only
     private volatile boolean requested,closed;
     private volatile long generation;
-    private long failedAt=-30000; // main only; bounded retries after errors/no signal
-    private int goodFrames;
+    private final RetryGate retry=new RetryGate(30000); // main only; bounded retries after errors/no signal
+    private int goodFrames; // audio looper only
     private long lastFrame;
+    private int[] edges; // audio looper only, cached per frame layout
+    private int edgesLength,edgesRate,edgesCount;
     private int bars,fps;
     private float gain;
     public PulseCapture(Context context,Handler main,Listener listener) {
@@ -68,7 +76,7 @@ public final class PulseCapture {
     public void start(Options options,String packageName) {
         if(closed)return;
         if(requested && bars==options.bars && fps==options.fps && gain==options.gain && preferSession==options.preferPlayerSession && player.equals(packageName))return;
-        if(SystemClock.uptimeMillis()-failedAt<30000)return;
+        if(!retry.allows(SystemClock.uptimeMillis()))return;
         stop();requested=true;bars=options.bars;fps=options.fps;gain=options.gain;
         preferSession=options.preferPlayerSession;player=packageName;activeOptions=options;
         long token=++generation;
@@ -93,7 +101,7 @@ public final class PulseCapture {
                 @Override public void onFftDataCapture(Visualizer v,byte[] data,int rate) {
                     if(closed || token!=generation || !requested)return;
                     long now=SystemClock.uptimeMillis();if(now-lastFrame<1000/options.fps)return;lastFrame=now;
-                    float[] frame=FftBands.compute(data,rate,options.bars,options.gain);
+                    float[] frame=bands(data,rate,options);
                     boolean signal=false;for(float value:frame)signal|=value>0;
                     if(signal)goodFrames++;
                     if(goodFrames>=3) {
@@ -116,10 +124,18 @@ public final class PulseCapture {
             else fail(token,e.getClass().getSimpleName());
         }
     }
+    private float[] bands(byte[] data,int rate,Options options) {
+        if(data==null)return new float[options.bars];
+        if(edges==null || edgesLength!=data.length || edgesRate!=rate || edgesCount!=options.bars) {
+            edges=FftBands.edges(data.length,rate,options.bars);
+            edgesLength=data.length;edgesRate=rate;edgesCount=options.bars;
+        }
+        return edges==null?new float[options.bars]:FftBands.compute(data,edges,options.gain);
+    }
     private static void check(int status) {if(status!=Visualizer.SUCCESS)throw new IllegalStateException("Visualizer status="+status);}
     private void fail(long token,String reason) {
         Log.w("YAAPMusicVisualizer","FFT unavailable: "+reason);
-        main.post(()->{if(token==generation) {requested=false;failedAt=SystemClock.uptimeMillis();latest.set(null);}});
+        main.post(()->{if(token==generation) {requested=false;retry.fail(SystemClock.uptimeMillis());latest.set(null);}});
     }
     public void stop() {
         requested=false;generation++;latest.set(null);main.removeCallbacks(deliver);posted.set(false);

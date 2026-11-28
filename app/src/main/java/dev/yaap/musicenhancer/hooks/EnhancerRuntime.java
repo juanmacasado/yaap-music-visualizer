@@ -19,6 +19,7 @@ import android.widget.FrameLayout;
 import android.util.Log;
 import dev.yaap.musicenhancer.audio.PulseCapture;
 import dev.yaap.musicenhancer.config.ConfigClient;
+import dev.yaap.musicenhancer.core.LockscreenPrivacy;
 import dev.yaap.musicenhancer.core.Options;
 import dev.yaap.musicenhancer.core.VisibilityPolicy;
 import dev.yaap.musicenhancer.media.ArtworkLoader;
@@ -51,6 +52,7 @@ public final class EnhancerRuntime {
     private Object windowState,scrimController,udfpsController;
     private Object mediaManager;
     private Options options=new Options(Collections.emptyMap());
+    private LockscreenPrivacy privacy=LockscreenPrivacy.HIDDEN;
     private MediaController selectedController;
     private MediaMetadata selectedMetadata, metadata, requestedArt;
     private Icon requestedNotificationArt;
@@ -67,7 +69,7 @@ public final class EnhancerRuntime {
         this.windowGuards = windowGuards;
         artwork=new ArtworkLoader(context,main,(art,color)->guarded(()->{
             if(closed)return;bitmap=art;albumColor=color;artworkPending=false;
-            if(overlay!=null) {overlay.art.setBitmap(options.art?art:null);overlay.pulse.configure(options,color);}
+            if(overlay!=null) {overlay.art.setBitmap(showArtwork()?art:null);overlay.pulse.configure(options,pulseTint());}
             queueRender();
         }));
         media=new MediaTracker(main,(data,active,pkg)->{
@@ -88,6 +90,7 @@ public final class EnhancerRuntime {
                 if (USER_SWITCHED.equals(action)) userSwitched = true;
                 if (Intent.ACTION_SCREEN_OFF.equals(action)) screenOff = true;
                 if (Intent.ACTION_SCREEN_ON.equals(action)) screenOff = false;
+                // Screen on also refreshes lock screen privacy, including device admin policy.
                 if (Intent.ACTION_USER_UNLOCKED.equals(action) || Intent.ACTION_SCREEN_ON.equals(action)) config.request();
                 surfaceChanged();
             }
@@ -96,17 +99,19 @@ public final class EnhancerRuntime {
         filter.addAction(USER_SWITCHED);filter.addAction(Intent.ACTION_USER_UNLOCKED);
         try {context.registerReceiver(receiver,filter,Context.RECEIVER_EXPORTED);receiverRegistered=true;}
         catch(RuntimeException e) {closed=true;root.removeOnLayoutChangeListener(layoutListener);artwork.close();throw e;}
-        config=new ConfigClient(context,main,(value, primary) -> guarded(() -> {
+        config=new ConfigClient(context,main,(value, primary, lockscreen) -> guarded(() -> {
             boolean changed = firstSnapshot || options.art != value.art || options.pulse != value.pulse
-                    || primaryUser != primary;
+                    || primaryUser != primary || !privacy.equals(lockscreen);
             options=value;
             primaryUser = primary;
+            privacy = lockscreen;
             if (changed) {
                 firstSnapshot = false;
                 Log.i("YAAPMusicVisualizer", "Config applied; art=" + value.art + " pulse=" + value.pulse
-                        + " primaryUser=" + primary);
+                        + " primaryUser=" + primary + " lockscreenMedia=" + lockscreen.mayShowMedia()
+                        + " lockscreenArtwork=" + lockscreen.mayShowArtwork());
             }
-            if(overlay!=null) {overlay.art.configure(value);overlay.pulse.configure(value,albumColor);}
+            if(overlay!=null) {overlay.art.configure(value);overlay.pulse.configure(value,pulseTint());}
             surfaceChanged();
         }));
     }
@@ -144,6 +149,12 @@ public final class EnhancerRuntime {
     private boolean mayPrepare() {
         return VisibilityPolicy.mayPrepare(options, primaryUser, userSwitched);
     }
+    private boolean showArtwork() {
+        return options.art && privacy.mayShowArtwork();
+    }
+    private int pulseTint() {
+        return options.albumColors && privacy.mayShowArtwork() ? albumColor : options.color;
+    }
     private void surfaceChanged() {
         if (closed || (!mayPrepare() && overlay == null && !mediaBound)) return;
         try {
@@ -167,6 +178,7 @@ public final class EnhancerRuntime {
     // A null reason denotes success. Render logs the first blocker without recording media data.
     private String surfaceBlock() throws ReflectiveOperationException {
         if (!mayPrepare()) return "options or user disabled";
+        if (!privacy.mayShowMedia()) return "lock screen privacy settings hide media";
         if (screenOff) return "screen off broadcast";
         if (forcedFinger) return "finger down";
         if (!root.isAttachedToWindow() || !root.isShown()) return "window hidden or detached";
@@ -216,7 +228,7 @@ public final class EnhancerRuntime {
         if(front.getParent()!=parent || keyguard.getParent()!=parent || bouncer.getParent()!=parent)return false;
         int index=parent.indexOfChild(behind)+1;
         if(index<=0 || parent.indexOfChild(keyguard)<index || parent.indexOfChild(front)<index)return false;
-        overlay=new SafeOverlay(context);overlay.art.configure(options);overlay.pulse.configure(options,albumColor);
+        overlay=new SafeOverlay(context);overlay.art.configure(options);overlay.pulse.configure(options,pulseTint());
         parent.addView(overlay,index,new FrameLayout.LayoutParams(-1,-1));return true;
     }
     private void render() {
@@ -227,6 +239,7 @@ public final class EnhancerRuntime {
                 if (options.art || options.pulse) reportRender("options or user disabled");
                 else lastRenderReason = null;
                 suspend();
+                closeCapture();
                 if (mediaBound) {
                     mediaBound = false;
                     media.close();
@@ -274,15 +287,15 @@ public final class EnhancerRuntime {
                 return;
             }
             overlay.sensor(sensor);
-            boolean showArt=options.art,showPulse=options.pulse;
-            boolean needArtwork=showArt || (showPulse && options.albumColors);
+            boolean showArt=showArtwork(),showPulse=options.pulse;
+            boolean needArtwork=showArt || (showPulse && options.albumColors && privacy.mayShowArtwork());
             if (needArtwork && metadata != null) {
                 Icon notificationArt = NotificationArtwork.find(mediaManager, selectedController, player, metadata);
                 if (requestedArt != metadata || requestedNotificationArt != notificationArt) {
                     requestedArt = metadata;
                     requestedNotificationArt = notificationArt;
                     artworkPending = true;
-                    artwork.load(metadata, notificationArt);
+                    artwork.load(metadata, notificationArt, player);
                 }
             }
             if(!needArtwork)clearArtwork();
@@ -291,22 +304,28 @@ public final class EnhancerRuntime {
             overlay.setVisibility(showArt || showPulse?View.VISIBLE:View.GONE);
             if (showArt) reportRender(bitmap != null ? "artwork visible" : artworkPending
                     ? "artwork decoding" : metadata == null ? "media metadata absent" : "artwork missing or unreadable");
+            else if (options.art) reportRender("artwork hidden by lock screen privacy settings");
             else if (showPulse) reportRender("Pulse layer allowed");
             if(showPulse) {
                 if(capture==null)capture=new PulseCapture(context,main,bands->{if(!closed && overlay.getVisibility()==View.VISIBLE)overlay.pulse.data(bands);});
                 capture.start(options,player);
-            } else if(capture!=null) {capture.close();capture=null;overlay.pulse.clear();}
+            } else closeCapture();
         } catch(Throwable e) {Log.e("YAAPMusicVisualizer","Safety check failed; disabled for this process",e);failure.run();}
     }
+    // Keeps the capture object, and with it the retry delay after a failure, across lock screen cycles.
     private void suspend() {
         hideNow();
-        if(capture!=null) {capture.close();capture=null;}
+        if(capture!=null)capture.stop();
         if (requestedArt != null || bitmap != null) clearArtwork();
+    }
+    private void closeCapture() {
+        if(capture!=null) {capture.close();capture=null;}
+        if(overlay!=null)overlay.pulse.clear();
     }
     private void clearArtwork() {
         if(requestedArt!=null || bitmap!=null)artwork.clear();
         requestedArt=null;requestedNotificationArt=null;bitmap=null;albumColor=0xff80cbc4;artworkPending=false;
-        if(overlay!=null) {overlay.art.clear();overlay.pulse.configure(options,albumColor);}
+        if(overlay!=null) {overlay.art.clear();overlay.pulse.configure(options,pulseTint());}
     }
     public void close() {
         if(closed)return;closed=true;

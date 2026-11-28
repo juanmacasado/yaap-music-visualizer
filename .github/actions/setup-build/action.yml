@@ -1,0 +1,22 @@
+name: Set up the SDK build
+description: Selects JDK 21, installs Android SDK 36 tools when missing and fetches the pinned Xposed API 82 jar.
+runs:
+  using: composite
+  steps:
+    - name: Select Java and Android SDK
+      shell: bash
+      run: |
+        echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+        echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+        if [[ ! -f "$ANDROID_HOME/platforms/android-36/android.jar" || ! -x "$ANDROID_HOME/build-tools/36.0.0/aapt2" ]]; then
+          sdkmanager --sdk_root="$ANDROID_HOME" 'platforms;android-36' 'build-tools;36.0.0'
+        fi
+    - name: Fetch the pinned compile-only interface
+      shell: bash
+      run: |
+        mkdir -p build/deps
+        curl --fail --silent --show-error --location --proto '=https' --retry 2 \
+          https://api.xposed.info/de/robv/android/xposed/api/82/api-82.jar \
+          --output build/deps/api-82.jar
+        sha256sum -c scripts/xposed-api-82.sha256
+        echo "XPOSED_API_JAR=$PWD/build/deps/api-82.jar" >> "$GITHUB_ENV"

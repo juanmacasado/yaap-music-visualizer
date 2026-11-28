@@ -1,14 +1,18 @@
 name: Publish signed APK
 
+# The APK is signed locally and attached to a draft prerelease. This workflow rebuilds the
+# unsigned APK from the tag, requires the signed APK to carry exactly the same files and only
+# then publishes the release. On any failure the release stays a draft.
+
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing alpha or beta tag on main
+        description: Existing alpha or beta tag on main, with a draft prerelease holding the signed APK
         required: true
         type: string
       sha256:
-        description: SHA-256 of the locally signed APK
+        description: SHA-256 of the signed APK attached to the draft
         required: true
         type: string
 
@@ -25,18 +29,18 @@ jobs:
     if: github.ref == 'refs/heads/main'
     environment: release-assets
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       TAG: ${{ inputs.tag }}
       APK_SHA256: ${{ inputs.sha256 }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Verify release tag
-        env:
-          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-(alpha|beta)\.[0-9]+$ ]]
@@ -47,44 +51,35 @@ jobs:
             --jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
           [[ "$status" -gt 0 ]]
           test -s "docs/releases/$TAG.md"
-      - name: Verify locally signed APK
-        env:
-          APK_PART_1: ${{ secrets.APK_PART_1 }}
-          APK_PART_2: ${{ secrets.APK_PART_2 }}
+      - uses: ./.github/actions/setup-build
+      - name: Rebuild the unsigned APK from the tag
         shell: bash
         run: |
-          test -n "$APK_PART_1"
-          if [[ ! -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" ]]; then
-            sdkmanager --sdk_root="$ANDROID_HOME" 'build-tools;36.0.0'
-          fi
+          source="$RUNNER_TEMP/source"
+          git worktree add --detach "$source" "refs/tags/$TAG"
+          # The current build recipe also covers tags made before release builds existed.
+          cp scripts/build-sdk.sh scripts/check-apk.py scripts/dex_inventory.py "$source/scripts/"
+          YME_BUILD_TYPE=release bash "$source/scripts/build-sdk.sh" "$RUNNER_TEMP/rebuilt"
+      - name: Verify the signed APK on the draft
+        shell: bash
+        run: |
+          apk="YAAP-Music-Visualizer-${TAG#v}.apk"
           assets="$RUNNER_TEMP/release-assets"
           mkdir -- "$assets"
-          apk="YAAP-Music-Visualizer-${TAG#v}.apk"
-          printf '%s%s' "$APK_PART_1" "$APK_PART_2" | base64 --decode > "$assets/$apk"
+          release=$(gh release view "$TAG" --json isDraft,isPrerelease,assets)
+          if ! jq -e '.isDraft and .isPrerelease' <<< "$release" >/dev/null; then
+            printf 'Attach the signed APK to a draft prerelease for %s first.\n' "$TAG" >&2
+            exit 1
+          fi
+          jq -e --arg apk "$apk" '([.assets[].name] - ["SHA256SUMS"]) == [$apk]' <<< "$release" >/dev/null
+          gh release download "$TAG" --pattern "$apk" --dir "$assets"
           printf '%s  %s\n' "$APK_SHA256" "$apk" > "$assets/SHA256SUMS"
           (cd "$assets" && sha256sum --check SHA256SUMS)
           bash scripts/check-release-apk.sh "$assets/$apk" "$TAG"
-      - name: Publish APK and checksum
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          python3 scripts/compare-apk-content.py "$assets/$apk" "$RUNNER_TEMP/rebuilt/YAAP-Music-Visualizer-unsigned.apk"
+      - name: Publish the verified prerelease
         shell: bash
         run: |
-          notes="docs/releases/$TAG.md"
-          apk="YAAP-Music-Visualizer-${TAG#v}.apk"
-          assets="$RUNNER_TEMP/release-assets"
-          if release=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG"); then
-            jq -e '.prerelease and (.draft | not)' <<< "$release" >/dev/null
-            for asset in "$apk" SHA256SUMS; do
-              existing=$(jq --arg name "$asset" -r '.assets[] | select(.name == $name) | .digest // "missing digest"' <<< "$release")
-              if [[ -z "$existing" ]]; then
-                gh release upload "$TAG" "$assets/$asset"
-              else
-                [[ "$existing" == "sha256:$(sha256sum "$assets/$asset" | cut -d ' ' -f 1)" ]]
-              fi
-            done
-            gh release edit "$TAG" --notes-file "$notes"
-          else
-            gh release create "$TAG" "$assets/$apk" "$assets/SHA256SUMS" --verify-tag --prerelease \
-              --title "YAAP Music Visualizer ${TAG#v}" --notes-file "$notes"
-          fi
+          gh release upload "$TAG" "$RUNNER_TEMP/release-assets/SHA256SUMS" --clobber
+          gh release edit "$TAG" --title "YAAP Music Visualizer ${TAG#v}" \
+            --notes-file "docs/releases/$TAG.md" --prerelease --draft=false
