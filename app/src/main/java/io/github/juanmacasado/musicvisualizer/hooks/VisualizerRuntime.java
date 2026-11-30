@@ -28,6 +28,7 @@ import io.github.juanmacasado.musicvisualizer.core.Options;
 import io.github.juanmacasado.musicvisualizer.core.VisibilityPolicy;
 import io.github.juanmacasado.musicvisualizer.log.ModuleLog;
 import io.github.juanmacasado.musicvisualizer.media.ArtworkLoader;
+import io.github.juanmacasado.musicvisualizer.media.MediaIdentity;
 import io.github.juanmacasado.musicvisualizer.media.MediaTracker;
 import io.github.juanmacasado.musicvisualizer.media.NotificationArtwork;
 import io.github.juanmacasado.musicvisualizer.ui.SafeOverlay;
@@ -97,7 +98,8 @@ public final class VisualizerRuntime {
                         main,
                         (data, active, pkg) -> {
                             if (closed) return;
-                            if (data != metadata || !pkg.equals(player)) clearArtwork();
+                            if (!MediaIdentity.sameTrack(data, metadata) || !pkg.equals(player))
+                                clearArtwork();
                             metadata = data;
                             playing = active;
                             player = pkg;
@@ -220,7 +222,8 @@ public final class VisualizerRuntime {
         // Read them directly once the lockscreen is eligible instead of using an old snapshot.
         MediaController current = (MediaController) Reflect.get(mediaManager, MEDIA_CONTROLLER);
         MediaMetadata metadata = (MediaMetadata) Reflect.get(mediaManager, MEDIA_METADATA);
-        if (selectedController == current && selectedMetadata == metadata) return;
+        if (selectedController == current && MediaIdentity.sameTrack(selectedMetadata, metadata))
+            return;
         hideNow();
         selectedController = current;
         selectedMetadata = metadata;
@@ -411,10 +414,12 @@ public final class VisualizerRuntime {
                 Icon notificationArt =
                         NotificationArtwork.find(
                                 mediaManager, selectedController, player, metadata);
-                if (requestedArt != metadata || requestedNotificationArt != notificationArt) {
+                if (!MediaIdentity.sameTrack(requestedArt, metadata)
+                        || !MediaIdentity.sameIcon(requestedNotificationArt, notificationArt)) {
                     requestedArt = metadata;
                     requestedNotificationArt = notificationArt;
                     artworkPending = true;
+                    ModuleLog.i("Artwork requested");
                     artwork.load(metadata, notificationArt, player);
                 }
             }
