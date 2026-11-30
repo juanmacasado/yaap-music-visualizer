@@ -4,6 +4,8 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 
 ## Unreleased
 
+## 0.3.0-alpha.4 – 2026-11-30
+
 ### Fixed
 
 - Artwork and Pulse no longer flicker every second with players that publish their playback position often, such as YouTube and AntennaPod. The same song was taken for a new one on every update.
