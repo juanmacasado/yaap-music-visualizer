@@ -72,6 +72,29 @@ public final class OptionsTest {
                 assertTrue("duplicate key " + flag.key(), keys.add(flag.key()));
             }
         }
-        assertEquals(15, keys.size());
+        assertEquals(17, keys.size());
+    }
+
+    @Test
+    public void colorModeMigratesFromTheOldAlbumSwitch() {
+        assertEquals(PulseColorMode.ALBUM, new Options(Map.of()).colorMode);
+        assertEquals(PulseColorMode.ALBUM, new Options(Map.of("albumColors", true)).colorMode);
+        assertEquals(PulseColorMode.CUSTOM, new Options(Map.of("albumColors", false)).colorMode);
+        assertEquals(
+                "an explicit mode wins",
+                PulseColorMode.LAVA_LAMP,
+                new Options(Map.of("albumColors", false, "colorMode", 3)).colorMode);
+        assertEquals(
+                "out of range is clamped",
+                PulseColorMode.LAVA_LAMP,
+                new Options(Map.of("colorMode", 99)).colorMode);
+    }
+
+    @Test
+    public void styleDefaultsToSolidAndIsClamped() {
+        assertEquals(PulseStyleId.SOLID, new Options(Map.of()).style);
+        assertEquals(PulseStyleId.MATRIX, new Options(Map.of("style", 6)).style);
+        assertEquals(PulseStyleId.WAVEFORM, new Options(Map.of("style", 42)).style);
+        assertEquals(PulseStyleId.SOLID, new Options(Map.of("style", "matrix")).style);
     }
 }

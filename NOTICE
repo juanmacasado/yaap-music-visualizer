@@ -7,6 +7,21 @@ Its attribution is retained below and its license is in LICENSES/Apache-2.0.txt.
 
 Copyright 2026 YAAP Music Enhancer contributors
 
+The Pulse styles in app/src/main/java/io/github/juanmacasado/musicvisualizer/ui/pulse
+(fading blocks, neon, analog meter, minimal wave, sparkles, Matrix, particles and
+waveform) and the lava lamp and accent color modes follow the Pulse visualizer of
+SystemUI by The AxionAOSP Project, the crDroid Android Project and Lunaris AOSP,
+as shipped in Project Infinity X. That code is licensed under Apache-2.0 (see
+LICENSES/Apache-2.0.txt) and carries these notices:
+
+Copyright (C) 2025 The AxionAOSP Project
+Copyright (C) 2025-2026 crDroid Android Project
+Copyright (C) 2024-2026 Lunaris AOSP
+
+It was rewritten in Java for this module: the styles draw normalized,
+logarithmically banded levels inside the Pulse band, use frame time instead of
+frame counts and avoid per-frame allocation.
+
 YAAP, Android, Vector, NeoZygisk and Poweramp are separate upstream projects.
 This repository does not include their APKs, source trees or signing keys.
 The Xposed API is a compile-time dependency only.

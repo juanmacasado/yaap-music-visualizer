@@ -25,6 +25,7 @@ import io.github.juanmacasado.musicvisualizer.core.Constants;
 import io.github.juanmacasado.musicvisualizer.core.LockscreenGate;
 import io.github.juanmacasado.musicvisualizer.core.LockscreenPrivacy;
 import io.github.juanmacasado.musicvisualizer.core.Options;
+import io.github.juanmacasado.musicvisualizer.core.PulseColorMode;
 import io.github.juanmacasado.musicvisualizer.core.VisibilityPolicy;
 import io.github.juanmacasado.musicvisualizer.log.ModuleLog;
 import io.github.juanmacasado.musicvisualizer.media.ArtworkLoader;
@@ -239,7 +240,9 @@ public final class VisualizerRuntime {
     }
 
     private int pulseTint() {
-        return options.albumColors && privacy.mayShowArtwork() ? albumColor : options.color;
+        return options.colorMode == PulseColorMode.ALBUM && privacy.mayShowArtwork()
+                ? albumColor
+                : options.color;
     }
 
     private void surfaceChanged() {
@@ -409,7 +412,10 @@ public final class VisualizerRuntime {
             overlay.sensor(sensor);
             boolean showArt = showArtwork(), showPulse = options.pulse;
             boolean needArtwork =
-                    showArt || (showPulse && options.albumColors && privacy.mayShowArtwork());
+                    showArt
+                            || (showPulse
+                                    && options.colorMode == PulseColorMode.ALBUM
+                                    && privacy.mayShowArtwork());
             if (needArtwork && metadata != null) {
                 Icon notificationArt =
                         NotificationArtwork.find(

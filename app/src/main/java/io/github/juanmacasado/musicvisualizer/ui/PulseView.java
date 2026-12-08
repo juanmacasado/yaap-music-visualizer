@@ -3,18 +3,31 @@ package io.github.juanmacasado.musicvisualizer.ui;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.os.SystemClock;
 import android.view.View;
+import io.github.juanmacasado.musicvisualizer.core.LevelSmoother;
 import io.github.juanmacasado.musicvisualizer.core.Options;
-import java.util.Arrays;
+import io.github.juanmacasado.musicvisualizer.core.PulseColors;
+import io.github.juanmacasado.musicvisualizer.core.PulseLayout;
+import io.github.juanmacasado.musicvisualizer.core.PulseStyleId;
+import io.github.juanmacasado.musicvisualizer.ui.pulse.PulseFrame;
+import io.github.juanmacasado.musicvisualizer.ui.pulse.PulseRenderer;
+import io.github.juanmacasado.musicvisualizer.ui.pulse.PulseRenderers;
 
+/**
+ * Draws Pulse in the selected style. It redraws only while bars move or the style is still
+ * animating, at most at the frame rate from the settings.
+ */
 public final class PulseView extends View {
-    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final LevelSmoother smoother = new LevelSmoother();
+    private final PulseFrame frame = new PulseFrame();
     private Options options;
-    private float[] target = new float[32], levels = new float[32];
-    private long lastData, lastDraw;
-    private int tint = Options.DEFAULT_COLOR;
+    private PulseStyleId style;
+    private PulseRenderer renderer;
+    private PulseLayout layout;
+    private int layoutWidth = -1, layoutHeight = -1;
+    private int tint = Options.DEFAULT_COLOR, accent;
+    private long lastDraw;
 
     public PulseView(Context context) {
         super(context);
@@ -23,60 +36,58 @@ public final class PulseView extends View {
         setWillNotDraw(false);
     }
 
-    /** The caller picks the tint, since album colors depend on lock screen privacy. */
+    /**
+     * @param color the album or custom color, which the caller picks because album colors depend on
+     *     lock screen privacy
+     */
     public void configure(Options value, int color) {
+        if (options == null || options.bars != value.bars) smoother.resize(value.bars);
+        if (value.style != style) {
+            style = value.style;
+            renderer = PulseRenderers.create(style);
+        }
         options = value;
         tint = color;
-        if (target.length != value.bars) {
-            target = new float[value.bars];
-            levels = new float[value.bars];
-        }
+        accent = getContext().getColor(android.R.color.system_accent1_100);
+        layout = null;
         invalidate();
     }
 
     public void data(float[] bands) {
-        if (bands.length != target.length) return;
-        System.arraycopy(bands, 0, target, 0, bands.length);
-        lastData = SystemClock.uptimeMillis();
-        invalidate();
+        if (smoother.accept(bands, SystemClock.uptimeMillis())) invalidate();
     }
 
     public void clear() {
-        Arrays.fill(target, 0);
-        Arrays.fill(levels, 0);
-        lastData = lastDraw = 0;
+        smoother.clear();
+        if (renderer != null) renderer.reset();
+        lastDraw = 0;
         invalidate();
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (options == null || getVisibility() != VISIBLE) return;
+        if (options == null || renderer == null || getVisibility() != VISIBLE) return;
         long now = SystemClock.uptimeMillis();
-        float dt = lastDraw == 0 ? 1f / 30 : Math.min(.1f, (now - lastDraw) / 1000f);
+        float dt = lastDraw == 0 ? 1f / options.fps : Math.min(.1f, (now - lastDraw) / 1000f);
         lastDraw = now;
-        if (now - lastData > 500) Arrays.fill(target, 0);
-        float density = getResources().getDisplayMetrics().density;
-        float bottom = getHeight() - options.bottomDp * density;
-        float height = Math.min(options.heightDp * density, Math.max(0, bottom));
-        float cell = getWidth() / (float) levels.length, gap = cell * options.gapPercent / 100f;
-        paint.setColor(tint);
-        boolean moving = false;
-        for (int i = 0; i < levels.length; i++) {
-            float tau = target[i] > levels[i] ? .045f : .22f;
-            levels[i] += (target[i] - levels[i]) * (1 - (float) Math.exp(-dt / tau));
-            if (levels[i] < .002f && target[i] == 0) levels[i] = 0;
-            float h = levels[i] * height;
-            if (h > 0)
-                canvas.drawRoundRect(
-                        i * cell + gap / 2,
-                        bottom - h,
-                        (i + 1) * cell - gap / 2,
-                        bottom,
-                        Math.min(options.radiusDp * density, (cell - gap) / 2),
-                        Math.min(options.radiusDp * density, h / 2),
-                        paint);
-            moving |= Math.abs(levels[i] - target[i]) > .002f || target[i] > .002f;
+        if (layout == null || layoutWidth != getWidth() || layoutHeight != getHeight()) {
+            layoutWidth = getWidth();
+            layoutHeight = getHeight();
+            layout =
+                    PulseLayout.of(
+                            layoutWidth,
+                            layoutHeight,
+                            getResources().getDisplayMetrics().density,
+                            options);
         }
-        if (moving) postInvalidateDelayed(1000 / options.fps);
+        if (layout.count == 0 || layout.maxHeight <= 0) return;
+        boolean moving = smoother.step(now, dt);
+        frame.levels = smoother.levels();
+        frame.layout = layout;
+        frame.color = PulseColors.resolve(options.colorMode, tint, accent, now);
+        frame.dt = dt;
+        frame.uptimeMs = now;
+        boolean animating = renderer.draw(canvas, frame);
+        if (moving || animating) postInvalidateDelayed(1000 / options.fps);
     }
 }
