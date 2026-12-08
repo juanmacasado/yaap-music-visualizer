@@ -11,6 +11,8 @@ import android.content.IntentFilter;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.graphics.drawable.Icon;
+import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.os.Handler;
@@ -22,6 +24,7 @@ import android.widget.FrameLayout;
 import io.github.juanmacasado.musicvisualizer.audio.PulseCapture;
 import io.github.juanmacasado.musicvisualizer.config.ConfigClient;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
+import io.github.juanmacasado.musicvisualizer.core.HapticsMode;
 import io.github.juanmacasado.musicvisualizer.core.LockscreenGate;
 import io.github.juanmacasado.musicvisualizer.core.LockscreenPrivacy;
 import io.github.juanmacasado.musicvisualizer.core.Options;
@@ -34,6 +37,7 @@ import io.github.juanmacasado.musicvisualizer.media.MediaTracker;
 import io.github.juanmacasado.musicvisualizer.media.NotificationArtwork;
 import io.github.juanmacasado.musicvisualizer.ui.SafeOverlay;
 import java.util.Collections;
+import java.util.List;
 
 /** Owned resources belong to one attached WindowRootView. All view mutations run on main. */
 public final class VisualizerRuntime {
@@ -72,6 +76,10 @@ public final class VisualizerRuntime {
     private String lastRenderReason;
     private String player = "";
     private PulseCapture capture;
+    private final AudioManager audioManager;
+    private final AudioManager.AudioPlaybackCallback playbackWatcher;
+    private final Runnable recheckPlayback = this::queueRender;
+    private boolean playbackWatched, backgroundHaptics;
 
     public VisualizerRuntime(ViewGroup root, String[] windowGuards, Runnable failure) {
         this.root = root;
@@ -128,6 +136,27 @@ public final class VisualizerRuntime {
                         surfaceChanged();
                     }
                 };
+        audioManager = context.getSystemService(AudioManager.class);
+        // Music starting or stopping outside the lock screen matters for background haptics.
+        playbackWatcher =
+                new AudioManager.AudioPlaybackCallback() {
+                    @Override
+                    public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> configs) {
+                        if (options.pulse && options.haptics == HapticsMode.WHILE_PLAYING) {
+                            queueRender();
+                            // isMusicActive() can lag the callback; look again a moment later.
+                            main.removeCallbacks(recheckPlayback);
+                            main.postDelayed(recheckPlayback, 1000);
+                        }
+                    }
+                };
+        if (audioManager != null)
+            try {
+                audioManager.registerAudioPlaybackCallback(playbackWatcher, main);
+                playbackWatched = true;
+            } catch (RuntimeException e) {
+                ModuleLog.w("Playback observer unavailable; background haptics disabled");
+            }
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         filter.addAction(Intent.ACTION_SCREEN_ON);
@@ -445,16 +474,8 @@ public final class VisualizerRuntime {
             else if (options.art) reportRender("artwork hidden by lock screen privacy settings");
             else if (showPulse) reportRender("Pulse layer allowed");
             if (showPulse) {
-                if (capture == null)
-                    capture =
-                            new PulseCapture(
-                                    context,
-                                    main,
-                                    bands -> {
-                                        if (!closed && overlay.getVisibility() == View.VISIBLE)
-                                            overlay.pulse.data(bands);
-                                    });
-                capture.start(options, player);
+                reportBackgroundHaptics(false);
+                capture().start(options, player);
             } else closeCapture();
         } catch (Throwable e) {
             ModuleLog.e("Safety check failed; disabled for this process", e);
@@ -466,11 +487,49 @@ public final class VisualizerRuntime {
     // cycles.
     private void suspend() {
         hideNow();
-        if (capture != null) capture.stop();
+        boolean haptics = wantsBackgroundHaptics();
+        reportBackgroundHaptics(haptics);
+        if (haptics) capture().start(options, player);
+        else if (capture != null) capture.stop();
         if (requestedArt != null || bitmap != null) clearArtwork();
     }
 
+    private PulseCapture capture() {
+        if (capture == null)
+            capture =
+                    new PulseCapture(
+                            context,
+                            main,
+                            bands -> {
+                                if (!closed
+                                        && overlay != null
+                                        && overlay.getVisibility() == View.VISIBLE)
+                                    overlay.pulse.data(bands);
+                            });
+        return capture;
+    }
+
+    /**
+     * With {@link HapticsMode#WHILE_PLAYING}, bass beats keep vibrating while the effects are
+     * hidden, as long as Pulse is enabled and music plays. Only the capture runs; nothing is drawn.
+     */
+    private boolean wantsBackgroundHaptics() {
+        return options.pulse
+                && options.haptics == HapticsMode.WHILE_PLAYING
+                && mayPrepare()
+                && audioManager != null
+                && audioManager.isMusicActive();
+    }
+
+    private void reportBackgroundHaptics(boolean running) {
+        if (running == backgroundHaptics) return;
+        backgroundHaptics = running;
+        ModuleLog.i(
+                running ? "Background bass haptics started" : "Background bass haptics stopped");
+    }
+
     private void closeCapture() {
+        reportBackgroundHaptics(false);
         if (capture != null) {
             capture.close();
             capture = null;
@@ -495,11 +554,17 @@ public final class VisualizerRuntime {
         if (closed) return;
         closed = true;
         main.removeCallbacks(render);
+        main.removeCallbacks(recheckPlayback);
         if (overlay != null) overlay.setVisibility(View.GONE);
         if (capture != null) {
             capture.close();
             capture = null;
         }
+        if (playbackWatched)
+            try {
+                audioManager.unregisterAudioPlaybackCallback(playbackWatcher);
+            } catch (RuntimeException ignored) {
+            }
         media.close();
         artwork.close();
         config.close();

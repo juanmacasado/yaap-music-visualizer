@@ -24,6 +24,11 @@
     <string name="style_particles">Particles</string>
     <string name="style_waveform">Waveform</string>
     <string name="pulse_color">Color</string>
+    <string name="bass_haptics">Bass vibration</string>
+    <string name="haptics_off">Off</string>
+    <string name="haptics_with_pulse">Only while Pulse is shown</string>
+    <string name="haptics_while_playing">Whenever music plays</string>
+    <string name="bass_haptics_note">A light tick on bass beats. Follows Android\'s media vibration setting. \"Whenever music plays\" keeps listening with the screen off and uses more battery.</string>
     <string name="color_custom">Custom color</string>
     <string name="color_album">Album artwork</string>
     <string name="color_accent">System accent</string>

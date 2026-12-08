@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.juanmacasado.musicvisualizer.audio;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.media.AudioManager;
 import android.media.AudioPlaybackConfiguration;
@@ -8,8 +9,13 @@ import android.media.audiofx.Visualizer;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
+import android.os.VibrationAttributes;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import io.github.juanmacasado.musicvisualizer.core.BassBeatDetector;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
 import io.github.juanmacasado.musicvisualizer.core.FftBands;
+import io.github.juanmacasado.musicvisualizer.core.HapticsMode;
 import io.github.juanmacasado.musicvisualizer.core.Options;
 import io.github.juanmacasado.musicvisualizer.core.RetryGate;
 import io.github.juanmacasado.musicvisualizer.log.ModuleLog;
@@ -56,6 +62,14 @@ public final class PulseCapture {
     private int[] edges; // audio looper only, cached per frame layout
     private int edgesLength, edgesRate, edgesCount;
     private int bars, fps;
+    private HapticsMode haptics = HapticsMode.OFF;
+    private final BassBeatDetector beats = new BassBeatDetector(); // audio looper only
+    private final Vibrator vibrator;
+    private final VibrationEffect tick =
+            VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK);
+    // Media usage: the system "Media vibration" switch turns these off.
+    private final VibrationAttributes media =
+            VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA);
     private float gain;
 
     public PulseCapture(Context context, Handler main, Listener listener) {
@@ -63,6 +77,7 @@ public final class PulseCapture {
         this.main = main;
         this.listener = listener;
         manager = context.getSystemService(AudioManager.class);
+        vibrator = context.getSystemService(Vibrator.class);
         deliver =
                 () -> {
                     Frame frame = latest.getAndSet(null);
@@ -110,6 +125,7 @@ public final class PulseCapture {
                 && fps == options.fps
                 && gain == options.gain
                 && preferSession == options.preferPlayerSession
+                && haptics == options.haptics
                 && player.equals(packageName)) return;
         if (!retry.allows(SystemClock.uptimeMillis())) return;
         stop();
@@ -118,6 +134,7 @@ public final class PulseCapture {
         fps = options.fps;
         gain = options.gain;
         preferSession = options.preferPlayerSession;
+        haptics = options.haptics;
         player = packageName;
         activeOptions = options;
         long token = ++generation;
@@ -142,6 +159,7 @@ public final class PulseCapture {
             check(candidate.setScalingMode(Visualizer.SCALING_MODE_NORMALIZED));
             goodFrames = 0;
             lastFrame = 0;
+            beats.reset();
             check(
                     candidate.setDataCaptureListener(
                             new Visualizer.OnDataCaptureListener() {
@@ -153,6 +171,8 @@ public final class PulseCapture {
                                 public void onFftDataCapture(Visualizer v, byte[] data, int rate) {
                                     if (closed || token != generation || !requested) return;
                                     long now = SystemClock.uptimeMillis();
+                                    if (options.haptics != HapticsMode.OFF
+                                            && beats.onFrame(data, now)) vibrate();
                                     if (now - lastFrame < 1000 / options.fps) return;
                                     lastFrame = now;
                                     float[] frame = bands(data, rate, options);
@@ -165,7 +185,7 @@ public final class PulseCapture {
                                     }
                                 }
                             },
-                            Math.min(Visualizer.getMaxCaptureRate(), options.fps * 1000),
+                            captureRate(options),
                             false,
                             true));
             check(candidate.setEnabled(true));
@@ -205,6 +225,24 @@ public final class PulseCapture {
         return edges == null
                 ? new float[options.bars]
                 : FftBands.compute(data, edges, options.gain);
+    }
+
+    /** Haptics need at least 30 frames per second to catch short kicks. */
+    private static int captureRate(Options options) {
+        int perSecond =
+                options.haptics == HapticsMode.OFF ? options.fps : Math.max(options.fps, 30);
+        return Math.min(Visualizer.getMaxCaptureRate(), perSecond * 1000);
+    }
+
+    // Runs inside SystemUI, which holds VIBRATE; the settings app itself never vibrates.
+    @SuppressLint("MissingPermission")
+    private void vibrate() {
+        if (vibrator == null || !vibrator.hasVibrator()) return;
+        try {
+            vibrator.vibrate(tick, media);
+        } catch (RuntimeException e) {
+            // The vibrator service can refuse a request; a missed tick is harmless.
+        }
     }
 
     private static void check(int status) {

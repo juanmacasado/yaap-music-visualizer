@@ -72,7 +72,7 @@ public final class OptionsTest {
                 assertTrue("duplicate key " + flag.key(), keys.add(flag.key()));
             }
         }
-        assertEquals(17, keys.size());
+        assertEquals(18, keys.size());
     }
 
     @Test
@@ -96,5 +96,12 @@ public final class OptionsTest {
         assertEquals(PulseStyleId.MATRIX, new Options(Map.of("style", 6)).style);
         assertEquals(PulseStyleId.WAVEFORM, new Options(Map.of("style", 42)).style);
         assertEquals(PulseStyleId.SOLID, new Options(Map.of("style", "matrix")).style);
+    }
+
+    @Test
+    public void hapticsDefaultOff() {
+        assertEquals(HapticsMode.OFF, new Options(Map.of()).haptics);
+        assertEquals(HapticsMode.WHILE_PLAYING, new Options(Map.of("bassHaptics", 2)).haptics);
+        assertEquals(HapticsMode.WHILE_PLAYING, new Options(Map.of("bassHaptics", 9)).haptics);
     }
 }

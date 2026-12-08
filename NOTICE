@@ -9,7 +9,8 @@ Copyright 2026 YAAP Music Enhancer contributors
 
 The Pulse styles in app/src/main/java/io/github/juanmacasado/musicvisualizer/ui/pulse
 (fading blocks, neon, analog meter, minimal wave, sparkles, Matrix, particles and
-waveform) and the lava lamp and accent color modes follow the Pulse visualizer of
+waveform), the lava lamp and accent color modes and the bass beat detection in
+core/BassBeatDetector.java follow the Pulse visualizer of
 SystemUI by The AxionAOSP Project, the crDroid Android Project and Lunaris AOSP,
 as shipped in Project Infinity X. That code is licensed under Apache-2.0 (see
 LICENSES/Apache-2.0.txt) and carries these notices:
