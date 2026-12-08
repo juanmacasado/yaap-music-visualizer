@@ -4,6 +4,8 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 
 ## Unreleased
 
+## 0.4.0-alpha.2 – 2026-12-08
+
 ### Changed
 
 - Blur goes up to 200 %, twice the previous maximum, for a softer background. The default stays at 100 %.
