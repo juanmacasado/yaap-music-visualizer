@@ -4,6 +4,8 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 
 ## Unreleased
 
+## 0.4.0-alpha.3 – 2026-12-08
+
 ### Changed
 
 - The album color now matches the color of Android's media player, such as its play and pause button. Like the player, it comes from Material You: a seed color picked from the artwork and the light tone of its palette. Before, it was an average of the artwork's most colorful pixels.
