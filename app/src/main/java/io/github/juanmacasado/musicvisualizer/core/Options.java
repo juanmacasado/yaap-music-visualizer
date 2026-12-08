@@ -47,6 +47,8 @@ public final class Options {
     public static final Range GAIN_PERCENT = new Range("gainPercent", 100, 25, 400);
     public static final Range STYLE =
             new Range("style", PulseStyleId.SOLID.id, 0, PulseStyleId.values().length - 1);
+    public static final Range HAPTICS =
+            new Range("bassHaptics", HapticsMode.OFF.id, 0, HapticsMode.values().length - 1);
     public static final Range COLOR_MODE =
             new Range("colorMode", PulseColorMode.ALBUM.id, 0, PulseColorMode.values().length - 1);
 
@@ -57,6 +59,7 @@ public final class Options {
     public final boolean art, pulse, powerampOnly, preferPlayerSession;
     public final PulseStyleId style;
     public final PulseColorMode colorMode;
+    public final HapticsMode haptics;
     public final int blur, dim, bars, heightDp, bottomDp, gapPercent, radiusDp, fps, color;
     public final float gain;
 
@@ -76,6 +79,7 @@ public final class Options {
         color = COLOR.read(values) | 0xff000000;
         gain = GAIN_PERCENT.read(values) / 100f;
         style = PulseStyleId.of(STYLE.read(values));
+        haptics = HapticsMode.of(HAPTICS.read(values));
         colorMode =
                 values.get(COLOR_MODE.key()) instanceof Integer
                         ? PulseColorMode.of(COLOR_MODE.read(values))

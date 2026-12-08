@@ -7,6 +7,7 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 ### Added
 
 - Nine Pulse styles: solid bars, fading blocks, neon glow, analog meter, minimal wave, sparkles, Matrix, particles and waveform. They follow the Pulse visualizer of AxionAOSP, crDroid and Lunaris AOSP, as shipped in Infinity X.
+- Bass vibration: a light tick on bass beats, only while Pulse is shown or whenever music plays. It follows Android's media vibration setting.
 - Pulse color modes: album artwork, system accent, lava lamp and custom color. The "Match album colors" switch becomes the album artwork mode; existing settings carry over.
 
 ## 0.3.0-alpha.4 – 2026-11-30

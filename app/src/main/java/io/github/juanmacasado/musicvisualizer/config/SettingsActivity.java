@@ -133,6 +133,17 @@ public final class SettingsActivity extends Activity {
                     R.string.color_accent,
                     R.string.color_lava_lamp
                 });
+        choice(
+                pulse,
+                getString(R.string.bass_haptics),
+                Options.HAPTICS,
+                options.haptics.id,
+                new int[] {
+                    R.string.haptics_off,
+                    R.string.haptics_with_pulse,
+                    R.string.haptics_while_playing
+                });
+        add(pulse, text(getString(R.string.bass_haptics_note), 13, SECONDARY), 2);
         toggle(
                 pulse,
                 getString(R.string.prefer_player_session),
