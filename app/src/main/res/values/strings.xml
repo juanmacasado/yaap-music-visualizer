@@ -13,7 +13,21 @@
 
     <string name="section_pulse">Pulse</string>
     <string name="pulse_toggle">Audio visualizer</string>
-    <string name="album_colors">Match album colors</string>
+    <string name="pulse_style">Style</string>
+    <string name="style_solid">Solid bars</string>
+    <string name="style_fading_blocks">Fading blocks</string>
+    <string name="style_neon">Neon glow</string>
+    <string name="style_meter">Analog meter</string>
+    <string name="style_minimal_wave">Minimal wave</string>
+    <string name="style_sparkles">Sparkles</string>
+    <string name="style_matrix">Matrix</string>
+    <string name="style_particles">Particles</string>
+    <string name="style_waveform">Waveform</string>
+    <string name="pulse_color">Color</string>
+    <string name="color_custom">Custom color</string>
+    <string name="color_album">Album artwork</string>
+    <string name="color_accent">System accent</string>
+    <string name="color_lava_lamp">Lava lamp</string>
     <string name="prefer_player_session">Prefer player audio session (experimental)</string>
     <string name="bars">Bars</string>
     <string name="maximum_height">Maximum height</string>

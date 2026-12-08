@@ -30,7 +30,10 @@ public final class Options {
 
     public static final Flag ART = new Flag("art", false);
     public static final Flag PULSE = new Flag("pulse", false);
-    public static final Flag ALBUM_COLORS = new Flag("albumColors", true);
+
+    /** Before 0.4: true meant the album color. Read only when {@link #COLOR_MODE} is unset. */
+    public static final Flag LEGACY_ALBUM_COLORS = new Flag("albumColors", true);
+
     public static final Flag POWERAMP_ONLY = new Flag("powerampOnly", false);
     public static final Flag PREFER_PLAYER_SESSION = new Flag("preferPlayerSession", false);
     public static final Range BLUR = new Range("blur", 25, 0, 100);
@@ -42,19 +45,24 @@ public final class Options {
     public static final Range RADIUS_DP = new Range("radiusDp", 3, 0, 24);
     public static final Range FPS = new Range("fps", 30, 10, 30);
     public static final Range GAIN_PERCENT = new Range("gainPercent", 100, 25, 400);
+    public static final Range STYLE =
+            new Range("style", PulseStyleId.SOLID.id, 0, PulseStyleId.values().length - 1);
+    public static final Range COLOR_MODE =
+            new Range("colorMode", PulseColorMode.ALBUM.id, 0, PulseColorMode.values().length - 1);
 
     /** Any int is accepted; the color is always made opaque. */
     public static final Range COLOR =
             new Range("color", DEFAULT_COLOR, Integer.MIN_VALUE, Integer.MAX_VALUE);
 
-    public final boolean art, pulse, albumColors, powerampOnly, preferPlayerSession;
+    public final boolean art, pulse, powerampOnly, preferPlayerSession;
+    public final PulseStyleId style;
+    public final PulseColorMode colorMode;
     public final int blur, dim, bars, heightDp, bottomDp, gapPercent, radiusDp, fps, color;
     public final float gain;
 
     public Options(Map<String, ?> values) {
         art = ART.read(values);
         pulse = PULSE.read(values);
-        albumColors = ALBUM_COLORS.read(values);
         powerampOnly = POWERAMP_ONLY.read(values);
         preferPlayerSession = PREFER_PLAYER_SESSION.read(values);
         blur = BLUR.read(values);
@@ -67,5 +75,12 @@ public final class Options {
         fps = FPS.read(values);
         color = COLOR.read(values) | 0xff000000;
         gain = GAIN_PERCENT.read(values) / 100f;
+        style = PulseStyleId.of(STYLE.read(values));
+        colorMode =
+                values.get(COLOR_MODE.key()) instanceof Integer
+                        ? PulseColorMode.of(COLOR_MODE.read(values))
+                        : LEGACY_ALBUM_COLORS.read(values)
+                                ? PulseColorMode.ALBUM
+                                : PulseColorMode.CUSTOM;
     }
 }

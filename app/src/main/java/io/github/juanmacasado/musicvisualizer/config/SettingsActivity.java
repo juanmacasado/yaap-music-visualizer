@@ -2,6 +2,7 @@
 package io.github.juanmacasado.musicvisualizer.config;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Insets;
@@ -24,6 +25,8 @@ import android.widget.Switch;
 import android.widget.TextView;
 import io.github.juanmacasado.musicvisualizer.R;
 import io.github.juanmacasado.musicvisualizer.core.Options;
+import io.github.juanmacasado.musicvisualizer.core.PulseColorMode;
+import io.github.juanmacasado.musicvisualizer.core.PulseStyleId;
 import io.github.juanmacasado.musicvisualizer.core.TargetPolicy;
 import java.util.HashMap;
 import java.util.Locale;
@@ -103,7 +106,33 @@ public final class SettingsActivity extends Activity {
 
         LinearLayout pulse = section(layout, getString(R.string.section_pulse), 18);
         toggle(pulse, getString(R.string.pulse_toggle), Options.PULSE, options.pulse);
-        toggle(pulse, getString(R.string.album_colors), Options.ALBUM_COLORS, options.albumColors);
+        choice(
+                pulse,
+                getString(R.string.pulse_style),
+                Options.STYLE,
+                options.style.id,
+                new int[] {
+                    R.string.style_solid,
+                    R.string.style_fading_blocks,
+                    R.string.style_neon,
+                    R.string.style_meter,
+                    R.string.style_minimal_wave,
+                    R.string.style_sparkles,
+                    R.string.style_matrix,
+                    R.string.style_particles,
+                    R.string.style_waveform
+                });
+        choice(
+                pulse,
+                getString(R.string.pulse_color),
+                Options.COLOR_MODE,
+                options.colorMode.id,
+                new int[] {
+                    R.string.color_custom,
+                    R.string.color_album,
+                    R.string.color_accent,
+                    R.string.color_lava_lamp
+                });
         toggle(
                 pulse,
                 getString(R.string.prefer_player_session),
@@ -191,6 +220,47 @@ public final class SettingsActivity extends Activity {
         card.addView(label);
         add(parent, card, top);
         return card;
+    }
+
+    /**
+     * A row showing the current choice; tapping it opens a single-choice dialog. {@code labels[i]}
+     * names the setting value {@code i}, matching the ids of {@link PulseStyleId} and {@link
+     * PulseColorMode}.
+     */
+    private void choice(
+            LinearLayout parent, String title, Options.Range setting, int value, int[] labels) {
+        LinearLayout row = column();
+        row.setMinimumHeight(dp(56));
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setClickable(true);
+        row.setFocusable(true);
+        row.setBackgroundResource(android.R.drawable.list_selector_background);
+        TextView label = text(title, 15, PRIMARY);
+        TextView current = text(getString(labels[value]), 14, ACCENT);
+        row.addView(label);
+        row.addView(current);
+        row.setContentDescription(title + ", " + current.getText());
+        add(parent, row, 10);
+        int[] selected = {value};
+        row.setOnClickListener(view -> {
+            CharSequence[] items = new CharSequence[labels.length];
+            for (int i = 0; i < labels.length; i++) items[i] = getString(labels[i]);
+            new AlertDialog.Builder(this)
+                    .setTitle(title)
+                    .setSingleChoiceItems(
+                            items,
+                            selected[0],
+                            (dialog, which) -> {
+                                selected[0] = which;
+                                current.setText(items[which]);
+                                row.setContentDescription(title + ", " + items[which]);
+                                prefs.edit().putInt(setting.key(), which).apply();
+                                notifySettingsChanged();
+                                dialog.dismiss();
+                            })
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+        });
     }
 
     private void toggle(LinearLayout parent, String title, Options.Flag setting, boolean value) {
