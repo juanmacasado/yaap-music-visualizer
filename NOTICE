@@ -23,6 +23,20 @@ It was rewritten in Java for this module: the styles draw normalized,
 logarithmically banded levels inside the Pulse band, use frame time instead of
 frame counts and avoid per-frame allocation.
 
+The files in app/src/main/java/io/github/juanmacasado/musicvisualizer/material
+come from material-color-utilities by Google LLC
+(https://github.com/material-foundation/material-color-utilities, java/,
+commit fac5217ed82f), licensed under Apache-2.0. They keep their original
+copyright headers; only the package names were changed.
+
+Copyright 2021 Google LLC
+
+The album color in core/AlbumAccent.java follows the seed color selection of
+ColorScheme in the Android Open Source Project's SystemUI, licensed under
+Apache-2.0, rewritten in Java.
+
+Copyright (C) 2021 The Android Open Source Project
+
 YAAP, Android, Vector, NeoZygisk and Poweramp are separate upstream projects.
 This repository does not include their APKs, source trees or signing keys.
 The Xposed API is a compile-time dependency only.

@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.juanmacasado.musicvisualizer.media;
 
+import android.app.WallpaperColors;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Icon;
 import android.media.MediaMetadata;
 import android.net.Uri;
 import android.os.Handler;
+import io.github.juanmacasado.musicvisualizer.core.AlbumAccent;
 import io.github.juanmacasado.musicvisualizer.core.Constants;
 import io.github.juanmacasado.musicvisualizer.core.Options;
 import io.github.juanmacasado.musicvisualizer.log.ModuleLog;
@@ -206,29 +207,38 @@ public final class ArtworkLoader {
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, opts);
     }
 
+    /**
+     * The color of SystemUI's media player for this artwork: the Material You accent from {@link
+     * AlbumAccent}. {@link WallpaperColors#fromBitmap} scales the image down itself; this runs on
+     * the worker thread.
+     */
     static int albumColor(Bitmap bitmap) {
-        float[] hsv = new float[3];
-        long r = 0, g = 0, b = 0, weight = 0;
-        for (int y = 0; y < 16; y++)
-            for (int x = 0; x < 16; x++) {
-                int c =
-                        bitmap.getPixel(
-                                Math.min(bitmap.getWidth() - 1, x * bitmap.getWidth() / 16),
-                                Math.min(bitmap.getHeight() - 1, y * bitmap.getHeight() / 16));
-                Color.colorToHSV(c, hsv);
-                if (Color.alpha(c) < 128 || hsv[2] < .12f) continue;
-                int w = 1 + (int) (hsv[1] * 4);
-                r += Color.red(c) * w;
-                g += Color.green(c) * w;
-                b += Color.blue(c) * w;
-                weight += w;
-            }
-        if (weight == 0) return Options.DEFAULT_COLOR;
-        int c = Color.rgb((int) (r / weight), (int) (g / weight), (int) (b / weight));
-        Color.colorToHSV(c, hsv);
-        hsv[1] = Math.max(.35f, hsv[1]);
-        hsv[2] = Math.max(.65f, hsv[2]);
-        return Color.HSVToColor(hsv);
+        try {
+            return AlbumAccent.fromPopulation(population(WallpaperColors.fromBitmap(bitmap)));
+        } catch (RuntimeException e) {
+            return Options.DEFAULT_COLOR;
+        }
+    }
+
+    /**
+     * {@code getAllColors()} is hidden from apps but available inside SystemUI. Without it, the
+     * three public main colors are used without counts, as AOSP does for such colors.
+     */
+    @SuppressWarnings("unchecked")
+    private static java.util.Map<Integer, Integer> population(WallpaperColors colors) {
+        try {
+            Object all = WallpaperColors.class.getMethod("getAllColors").invoke(colors);
+            if (all instanceof java.util.Map<?, ?> map && !map.isEmpty())
+                return (java.util.Map<Integer, Integer>) map;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            // Fall through to the public colors.
+        }
+        java.util.Map<Integer, Integer> main = new java.util.LinkedHashMap<>();
+        for (android.graphics.Color c :
+                new android.graphics.Color[] {
+                    colors.getPrimaryColor(), colors.getSecondaryColor(), colors.getTertiaryColor()
+                }) if (c != null) main.put(c.toArgb(), 0);
+        return main;
     }
 
     public void close() {

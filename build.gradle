@@ -8,6 +8,8 @@ plugins {
 spotless {
     java {
         target 'app/src/**/*.java'
+        // Vendored Apache-2.0 code keeps its upstream header and formatting.
+        targetExclude 'app/src/main/java/io/github/juanmacasado/musicvisualizer/material/**'
         googleJavaFormat('2.0.0').aosp().reflowLongStrings()
         licenseHeader '// SPDX-License-Identifier: GPL-3.0-only'
     }
