@@ -36,7 +36,7 @@ public final class Options {
 
     public static final Flag POWERAMP_ONLY = new Flag("powerampOnly", false);
     public static final Flag PREFER_PLAYER_SESSION = new Flag("preferPlayerSession", false);
-    public static final Range BLUR = new Range("blur", 100, 0, 100);
+    public static final Range BLUR = new Range("blur", 100, 0, 200);
     public static final Range DIM = new Range("dim", 45, 0, 100);
     public static final Range BARS = new Range("bars", 32, 8, 96);
     public static final Range HEIGHT_DP = new Range("heightDp", 280, 24, 320);
