@@ -61,7 +61,7 @@ public final class OptionsTest {
                                 "color",
                                 0x00334455));
         assertTrue(bounded.art);
-        assertEquals(100, bounded.blur);
+        assertEquals("blur goes up to 200", 200, bounded.blur);
         assertEquals(0, bounded.dim);
         assertEquals(96, bounded.bars);
         assertEquals(4f, bounded.gain, 0f);
