@@ -8,16 +8,24 @@ import java.util.Map;
 import org.junit.Test;
 
 public final class VisibilityPolicyTest {
-    private static final Options ART = new Options(Map.of("art", true));
+    private static final Options ART = new Options(Map.of("art", true, "pulse", false));
 
     @Test
     public void preparesOnlyEnabledEffectsForThePrimaryUser() {
-        assertFalse(VisibilityPolicy.mayPrepare(new Options(Map.of()), true, false));
         assertFalse(
-                "malformed config stays passive",
-                VisibilityPolicy.mayPrepare(new Options(Map.of("art", "true")), true, false));
+                "both off",
+                VisibilityPolicy.mayPrepare(
+                        new Options(Map.of("art", false, "pulse", false)), true, false));
+        assertFalse(
+                "unreadable config stays passive",
+                VisibilityPolicy.mayPrepare(Options.DISABLED, true, false));
+        assertFalse(
+                "defaults stay passive",
+                VisibilityPolicy.mayPrepare(new Options(Map.of()), true, false));
         assertTrue(VisibilityPolicy.mayPrepare(ART, true, false));
-        assertTrue(VisibilityPolicy.mayPrepare(new Options(Map.of("pulse", true)), true, false));
+        assertTrue(
+                VisibilityPolicy.mayPrepare(
+                        new Options(Map.of("art", false, "pulse", true)), true, false));
         assertFalse(VisibilityPolicy.mayPrepare(ART, false, false));
         assertFalse("user switch stays blocked", VisibilityPolicy.mayPrepare(ART, true, true));
     }

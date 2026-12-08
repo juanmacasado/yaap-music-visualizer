@@ -12,6 +12,10 @@ Notable changes to YAAP Music Visualizer. Versions follow [Semantic Versioning](
 - Bass vibration: a light tick on bass beats, only while Pulse is shown or whenever music plays. It follows Android's media vibration setting.
 - Pulse color modes: album artwork, system accent, lava lamp and custom color. The "Match album colors" switch becomes the album artwork mode; existing settings carry over.
 
+### Changed
+
+- Recommended defaults once the effects are enabled: full blur, 45 % dimming, 32 solid bars 280 dp high at the bottom edge, 15 updates per second and album colors. Both effects still start off. Settings you changed keep their values; settings you never touched take the new defaults. If SystemUI cannot read the settings, both effects stay off.
+
 ## 0.3.0-alpha.4 – 2026-11-30
 
 ### Fixed

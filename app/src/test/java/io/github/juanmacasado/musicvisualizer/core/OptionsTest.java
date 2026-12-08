@@ -14,10 +14,31 @@ import org.junit.Test;
 
 public final class OptionsTest {
     @Test
-    public void bothEffectsDefaultOff() {
+    public void defaultsAreTheRecommendedSetupWithBothEffectsOff() {
         Options defaults = new Options(Map.of());
-        assertFalse(defaults.art);
-        assertFalse(defaults.pulse);
+        assertFalse("off until the user enables it", defaults.art);
+        assertFalse("off until the user enables it", defaults.pulse);
+        assertEquals(100, defaults.blur);
+        assertEquals(45, defaults.dim);
+        assertEquals(PulseStyleId.SOLID, defaults.style);
+        assertEquals(PulseColorMode.ALBUM, defaults.colorMode);
+        assertEquals(HapticsMode.OFF, defaults.haptics);
+        assertFalse(defaults.preferPlayerSession);
+        assertEquals(32, defaults.bars);
+        assertEquals(280, defaults.heightDp);
+        assertEquals(0, defaults.bottomDp);
+        assertEquals(30, defaults.gapPercent);
+        assertEquals(3, defaults.radiusDp);
+        assertEquals(15, defaults.fps);
+        assertEquals(1f, defaults.gain, 0f);
+        assertEquals(0xff80cbc4, defaults.color);
+        assertFalse(defaults.powerampOnly);
+    }
+
+    @Test
+    public void disabledTurnsBothEffectsOff() {
+        assertFalse(Options.DISABLED.art);
+        assertFalse(Options.DISABLED.pulse);
     }
 
     @Test
@@ -51,7 +72,7 @@ public final class OptionsTest {
     @Test
     public void invalidTypesKeepSafeDefaults() {
         Options malformed =
-                new Options(Map.of("art", "true", "pulse", 1, "bars", "32", "dim", Float.NaN));
+                new Options(Map.of("art", "yes", "pulse", 1, "bars", "32", "dim", Float.NaN));
         assertFalse(malformed.art);
         assertFalse(malformed.pulse);
         assertEquals(32, malformed.bars);

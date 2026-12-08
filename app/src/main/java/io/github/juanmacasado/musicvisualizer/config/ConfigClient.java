@@ -86,10 +86,13 @@ public final class ConfigClient {
                                         null);
                 if (bundle != null)
                     for (String key : bundle.keySet()) map.put(key, bundle.get(key));
+                else map = null;
             } catch (RuntimeException e) {
-                ModuleLog.w("Config unavailable; functions disabled");
+                map = null;
             }
-            Options snapshot = new Options(map);
+            // Missing settings take their defaults; unreadable settings turn everything off.
+            if (map == null) ModuleLog.w("Config unavailable; functions disabled");
+            Options snapshot = map == null ? Options.DISABLED : new Options(map);
             boolean primary = currentUserIsPrimary();
             LockscreenPrivacy privacy = PrivacySettings.read(context);
             main.post(() -> {

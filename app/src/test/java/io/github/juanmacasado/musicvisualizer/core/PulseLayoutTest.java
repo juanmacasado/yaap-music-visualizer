@@ -15,7 +15,7 @@ public final class PulseLayoutTest {
 
     @Test
     public void bandSitsAboveTheBottomOffset() {
-        PulseLayout l = layout(1440, 3168, Map.of()); // 32 bars, 120 dp high, 48 dp up
+        PulseLayout l = layout(1440, 3168, Map.of("heightDp", 120, "bottomDp", 48)); // 32 bars
         assertEquals(3168 - 48 * D, l.baseline, 1e-3);
         assertEquals(120 * D, l.maxHeight, 1e-3);
         assertEquals(32, l.count);
@@ -36,7 +36,7 @@ public final class PulseLayoutTest {
 
     @Test
     public void topClampsTheLevel() {
-        PulseLayout l = layout(1440, 3168, Map.of());
+        PulseLayout l = layout(1440, 3168, Map.of("heightDp", 120, "bottomDp", 48));
         assertEquals(l.baseline, l.top(-1), 1e-3);
         assertEquals(l.baseline - l.maxHeight / 2, l.top(.5f), 1e-3);
         assertEquals(l.baseline - l.maxHeight, l.top(7), 1e-3);
