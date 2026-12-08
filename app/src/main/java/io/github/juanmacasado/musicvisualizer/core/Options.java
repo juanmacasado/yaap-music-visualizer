@@ -36,14 +36,14 @@ public final class Options {
 
     public static final Flag POWERAMP_ONLY = new Flag("powerampOnly", false);
     public static final Flag PREFER_PLAYER_SESSION = new Flag("preferPlayerSession", false);
-    public static final Range BLUR = new Range("blur", 25, 0, 100);
+    public static final Range BLUR = new Range("blur", 100, 0, 100);
     public static final Range DIM = new Range("dim", 45, 0, 100);
     public static final Range BARS = new Range("bars", 32, 8, 96);
-    public static final Range HEIGHT_DP = new Range("heightDp", 120, 24, 320);
-    public static final Range BOTTOM_DP = new Range("bottomDp", 48, 0, 320);
+    public static final Range HEIGHT_DP = new Range("heightDp", 280, 24, 320);
+    public static final Range BOTTOM_DP = new Range("bottomDp", 0, 0, 320);
     public static final Range GAP_PERCENT = new Range("gapPercent", 30, 0, 85);
     public static final Range RADIUS_DP = new Range("radiusDp", 3, 0, 24);
-    public static final Range FPS = new Range("fps", 30, 10, 30);
+    public static final Range FPS = new Range("fps", 15, 10, 30);
     public static final Range GAIN_PERCENT = new Range("gainPercent", 100, 25, 400);
     public static final Range STYLE =
             new Range("style", PulseStyleId.SOLID.id, 0, PulseStyleId.values().length - 1);
@@ -55,6 +55,13 @@ public final class Options {
     /** Any int is accepted; the color is always made opaque. */
     public static final Range COLOR =
             new Range("color", DEFAULT_COLOR, Integer.MIN_VALUE, Integer.MAX_VALUE);
+
+    /**
+     * Both effects off. Used until SystemUI has read the settings and whenever they cannot be read,
+     * so an unreadable configuration never turns the effects on.
+     */
+    public static final Options DISABLED =
+            new Options(Map.of(ART.key(), false, PULSE.key(), false));
 
     public final boolean art, pulse, powerampOnly, preferPlayerSession;
     public final PulseStyleId style;

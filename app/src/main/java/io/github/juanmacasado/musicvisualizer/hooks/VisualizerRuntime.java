@@ -36,7 +36,6 @@ import io.github.juanmacasado.musicvisualizer.media.MediaIdentity;
 import io.github.juanmacasado.musicvisualizer.media.MediaTracker;
 import io.github.juanmacasado.musicvisualizer.media.NotificationArtwork;
 import io.github.juanmacasado.musicvisualizer.ui.SafeOverlay;
-import java.util.Collections;
 import java.util.List;
 
 /** Owned resources belong to one attached WindowRootView. All view mutations run on main. */
@@ -58,7 +57,7 @@ public final class VisualizerRuntime {
     private View behind, front, bouncer, keyguard;
     private Object windowState, scrimController, udfpsController;
     private Object mediaManager;
-    private Options options = new Options(Collections.emptyMap());
+    private Options options = Options.DISABLED;
     private LockscreenPrivacy privacy = LockscreenPrivacy.HIDDEN;
     private MediaController selectedController;
     private MediaMetadata selectedMetadata, metadata, requestedArt;
